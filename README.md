@@ -8,6 +8,8 @@ Premier module : **musculation**. À venir : HYROX, CrossFit.
 - **Profil** : âge, poids, niveau, objectif, matériel, séances par semaine…
 - **Programme** sur 4 à 16 semaines (IA ou générateur hors ligne), noms d'exercices usuels en salle.
 - **Programme perso** : crée ta propre programmation ou modifie celle générée (séances, exercices de la bibliothèque ou libres, séries, reps, repos). Les semaines déjà commencées ne sont pas modifiées.
+- **Remplacer un exercice** : depuis la séance (bouton « Remplacer l'exercice ») ou l'éditeur (⇄), pour cette séance seulement ou toutes les semaines suivantes. Filtre machines guidées / poids libres / poids du corps.
+- **Machines ou poids libres** : dans le profil (salle complète), choisis Mixte, Machines guidées ou Poids libres pour la génération.
 - **Séance** : saisie de la charge et des répétitions de chaque série, chrono de repos automatique
   (vibration à la fin), tonnage, durée et calories estimées en direct.
 - **Fiche exercice** : images de départ et d'arrivée, matériel, muscles, bonne position.
@@ -63,6 +65,7 @@ src/
     seance/[semaine]/[jour].tsx ← détail d'une séance
     crossfit/[semaine]/[jour].tsx ← séance CrossFit + saisie du score
     crossfit/chrono.tsx   ← chrono WOD (For Time, AMRAP, EMOM, Tabata)
+  components/choix-exercice.tsx ← fenêtre de choix / remplacement d'exercice
   components/ui.tsx       ← boutons, cartes, sélecteurs réutilisables
   components/rest-timer.tsx ← chrono de repos
   components/barres.tsx   ← petit graphique en barres

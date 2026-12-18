@@ -3,6 +3,7 @@
 // n'est pas encore branchée (ou pas de réseau).
 
 import type { AiPlan, Exercise, Materiel, ModeleProgramme, Objectif, Profile, Program, Session, Week } from './types';
+import { ficheExercice, typeExercice } from './exercices';
 import { OBJECTIF_LABELS } from './types';
 
 // Un "mouvement" est une famille d'exercices (ex : pousser horizontalement).
@@ -83,6 +84,65 @@ const EXERCICES: Record<Mouvement, Record<Materiel, string[]>> = {
     poids_du_corps: ['Gainage planche', 'Hollow hold'],
   },
 };
+
+// Variantes sur machine guidée, utilisées quand le profil préfère les machines.
+const MACHINES: Record<Mouvement, string[]> = {
+  squat: ['Squat Smith machine'],
+  charniere: ['Leg curl assis', 'Romanian deadlift Smith machine'],
+  fente: ['Leg extension'],
+  pousseeHorizontale: ['Chest press machine', 'Développé incliné machine', 'Développé couché Smith machine'],
+  pousseeVerticale: ['Shoulder press machine'],
+  tirageHorizontal: ['Rowing machine'],
+  tirageVertical: ['High row machine', 'Tirage vertical prise serrée'],
+  biceps: ['Curl machine', 'Curl pupitre machine'],
+  triceps: ['Extension triceps machine', 'Dips machine'],
+  epaulesIsolation: ['Élévations latérales poulie', 'Reverse pec deck'],
+  mollets: ['Mollets assis machine'],
+  gainage: ['Crunch machine'],
+};
+
+// Autres exercices proches, proposés quand on remplace un exercice.
+const PROCHES: Partial<Record<Mouvement, string[]>> = {
+  charniere: ['Hip thrust barre', 'Hyperextensions', 'Abducteurs machine'],
+  fente: ['Adducteurs machine'],
+  pousseeHorizontale: ['Pec deck', 'Écarté poulie vis-à-vis'],
+  tirageVertical: ['Pullover poulie'],
+};
+
+const estMachine = (nom: string) => {
+  const fiche = ficheExercice(nom);
+  return fiche ? typeExercice(fiche) === 'machine' : false;
+};
+
+// Variantes d'un mouvement selon le matériel et la préférence machines / poids libres.
+function variantesPour(mvt: Mouvement, profil: Profile): string[] {
+  const base = EXERCICES[mvt][profil.materiel];
+  if (profil.materiel !== 'salle' || !profil.preference || profil.preference === 'mixte') return base;
+  if (profil.preference === 'machines') {
+    const machines = [...base, ...MACHINES[mvt]].filter(estMachine);
+    return machines.length ? machines : base;
+  }
+  const libres = base.filter((n) => !estMachine(n));
+  return libres.length ? libres : base;
+}
+
+// Exercices qui travaillent la même chose qu'un exercice donné (même mouvement),
+// tous matériels confondus : ce sont les premières propositions pour le remplacer.
+export function exercicesProches(nom: string): string[] {
+  const trouves = new Set<string>();
+  for (const mvt of Object.keys(EXERCICES) as Mouvement[]) {
+    const famille = [
+      ...EXERCICES[mvt].salle,
+      ...MACHINES[mvt],
+      ...EXERCICES[mvt].halteres,
+      ...EXERCICES[mvt].poids_du_corps,
+      ...(PROCHES[mvt] ?? []),
+    ];
+    if (famille.includes(nom)) famille.forEach((n) => trouves.add(n));
+  }
+  trouves.delete(nom);
+  return [...trouves];
+}
 
 // Gros exercices polyarticulaires : on les place en début de séance.
 const POLYARTICULAIRES: Mouvement[] = [
@@ -188,7 +248,7 @@ function construireSeance(modele: Modele, jour: number, profil: Profile, semaine
   const deja = new Map<Mouvement, number>();
 
   const exercices: Exercise[] = modele.mouvements.slice(0, nombreExercices(profil.dureeSeance)).map((mvt) => {
-    const variantes = EXERCICES[mvt][profil.materiel];
+    const variantes = variantesPour(mvt, profil);
     // On fait tourner les variantes d'un bloc de 4 semaines à l'autre pour varier.
     const index = (deja.get(mvt) ?? 0) + Math.floor((semaine - 1) / 4);
     deja.set(mvt, (deja.get(mvt) ?? 0) + 1);

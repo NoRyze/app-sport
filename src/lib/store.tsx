@@ -19,7 +19,7 @@ import {
   saveProgram,
   saveProgrammeCF,
 } from './storage';
-import { DEFAULT_PROFILE, type Mesure, type Profile, type Program, type SeanceLog } from './types';
+import { DEFAULT_PROFILE, cleSeance, type Mesure, type Profile, type Program, type SeanceLog } from './types';
 
 type AppState = {
   pret: boolean;
@@ -35,6 +35,8 @@ type AppState = {
   enregistrerProgramme: (programme: Program, nouveau: boolean) => Promise<void>;
   // modif reçoit la dernière version de la séance (ou `initial` si elle n'existe pas encore)
   majLog: (cle: string, initial: SeanceLog, modif: (log: SeanceLog) => SeanceLog) => Promise<void>;
+  // Remplace un exercice d'une séance ; partout = aussi dans la même séance des semaines suivantes
+  remplacerExercice: (semaine: number, jour: number, index: number, nouveauNom: string, partout: boolean) => Promise<void>;
   ajouterMesure: (mesure: Mesure) => Promise<void>;
   supprimerMesure: (id: string) => Promise<void>;
   // CrossFit
@@ -117,6 +119,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await saveLogs(programme.id, nouveaux);
   }
 
+  async function remplacerExercice(semaine: number, jour: number, index: number, nouveauNom: string, partout: boolean) {
+    if (!programme) return;
+    const ancien = programme.semaines.find((s) => s.numero === semaine)?.sessions.find((s) => s.jour === jour)?.exercices[index];
+    if (!ancien) return;
+    const logsMaj = { ...logsRef.current };
+    const semaines = programme.semaines.map((w) => {
+      if (w.numero < semaine || (!partout && w.numero !== semaine)) return w;
+      return {
+        ...w,
+        sessions: w.sessions.map((s) => {
+          if (s.jour !== jour) return s;
+          const cle = cleSeance(w.numero, s.jour);
+          const log = logsMaj[cle];
+          // On ne réécrit pas l'historique : une séance terminée des semaines suivantes reste telle quelle.
+          if (w.numero !== semaine && log?.terminee) return s;
+          const indices = s.exercices
+            .map((e, i) => (w.numero === semaine ? (i === index ? i : -1) : e.nom === ancien.nom ? i : -1))
+            .filter((i) => i >= 0);
+          if (indices.length === 0) return s;
+          // Les séries déjà notées sur l'ancien exercice ne correspondent plus : on les vide.
+          if (log) {
+            const series = { ...log.series };
+            for (const i of indices) series[i] = (series[i] ?? []).map(() => ({ poids: null, reps: null, fait: false }));
+            logsMaj[cle] = { ...log, series };
+          }
+          return {
+            ...s,
+            exercices: s.exercices.map((e, i) => (indices.includes(i) ? { ...e, nom: nouveauNom, conseil: undefined } : e)),
+          };
+        }),
+      };
+    });
+    const nouveau: Program = { ...programme, semaines };
+    setProgramme(nouveau);
+    setLogs(logsMaj);
+    await Promise.all([saveProgram(nouveau), saveLogs(programme.id, logsMaj)]);
+  }
+
   async function ajouterMesure(mesure: Mesure) {
     const nouvelles = [...mesures, mesure].sort((a, b) => a.date.localeCompare(b.date));
     setMesures(nouvelles);
@@ -160,6 +200,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         generer,
         enregistrerProgramme,
         majLog,
+        remplacerExercice,
         ajouterMesure,
         supprimerMesure,
         programmeCF,

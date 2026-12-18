@@ -4,7 +4,9 @@
 import { Image } from 'expo-image';
 import { Link, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { ChoixExercice } from '@/components/choix-exercice';
 
 import { RestTimer } from '@/components/rest-timer';
 import { Bouton, Card, Texte, Titre } from '@/components/ui';
@@ -35,10 +37,13 @@ export default function SeanceScreen() {
   const semaine = Number(params.semaine);
   const jour = Number(params.jour);
   const cle = cleSeance(semaine, jour);
-  const { programme, logs, majLog, profil } = useApp();
+  const { programme, logs, majLog, profil, remplacerExercice } = useApp();
   const seance = programme?.semaines.find((s) => s.numero === semaine)?.sessions.find((s) => s.jour === jour);
 
   const [repos, setRepos] = useState<{ finA: number; total: number } | null>(null);
+  // Remplacement d'un exercice : choix du nouvel exercice, puis "cette séance" ou "toutes les semaines".
+  const [aRemplacer, setARemplacer] = useState<number | null>(null);
+  const [remplacement, setRemplacement] = useState<{ index: number; nom: string } | null>(null);
   const [, setTick] = useState(0);
 
   // Rafraîchit la durée chaque minute.
@@ -123,6 +128,30 @@ export default function SeanceScreen() {
     } else fin();
   }
 
+  // Nombre de semaines suivantes (non terminées) où cette séance contient aussi l'exercice.
+  function semainesSuivantes(nom: string) {
+    return programme!.semaines.filter(
+      (w) =>
+        w.numero > semaine &&
+        !logs[cleSeance(w.numero, jour)]?.terminee &&
+        w.sessions.find((s) => s.jour === jour)?.exercices.some((e) => e.nom === nom),
+    ).length;
+  }
+
+  function choisirRemplacant(nom: string) {
+    if (aRemplacer === null) return;
+    const index = aRemplacer;
+    setARemplacer(null);
+    if (semainesSuivantes(seance!.exercices[index].nom) === 0) remplacerExercice(semaine, jour, index, nom, false);
+    else setRemplacement({ index, nom });
+  }
+
+  function confirmerRemplacement(partout: boolean) {
+    if (!remplacement) return;
+    remplacerExercice(semaine, jour, remplacement.index, remplacement.nom, partout);
+    setRemplacement(null);
+  }
+
   const totalSeries = seance.exercices.reduce((n, _, i) => n + (log.series[i]?.length ?? 0), 0);
   const tonnage = tonnageSeance(seance, log, profil.poids);
   const minutes = dureeMinutes(log);
@@ -166,6 +195,11 @@ export default function SeanceScreen() {
                   </View>
                 </Pressable>
               </Link>
+              {!log.terminee && (
+                <Pressable onPress={() => setARemplacer(i)} style={styles.remplacer} hitSlop={6}>
+                  <Text style={styles.remplacerTexte}>⇄ Remplacer l’exercice</Text>
+                </Pressable>
+              )}
               {ex.conseil ? <Text style={styles.conseil}>💡 {ex.conseil}</Text> : null}
 
               <View style={styles.enteteSeries}>
@@ -193,6 +227,30 @@ export default function SeanceScreen() {
 
         {!log.terminee && <Bouton titre="Terminer la séance" onPress={terminer} />}
       </ScrollView>
+
+      <ChoixExercice
+        visible={aRemplacer !== null}
+        actuel={aRemplacer !== null ? seance.exercices[aRemplacer]?.nom : undefined}
+        onFermer={() => setARemplacer(null)}
+        onChoisir={choisirRemplacant}
+      />
+
+      <Modal visible={remplacement !== null} transparent animationType="fade" onRequestClose={() => setRemplacement(null)}>
+        <View style={styles.voile}>
+          <View style={styles.fenetre}>
+            <Text style={styles.nom}>Remplacer par {remplacement?.nom} ?</Text>
+            <Text style={[styles.objectif, { marginBottom: Spacing.md }]}>
+              {remplacement &&
+                `${seance.exercices[remplacement.index]?.nom} revient dans la séance « ${seance.nom} » des semaines suivantes.`}
+            </Text>
+            <Bouton titre="Pour toutes les semaines" onPress={() => confirmerRemplacement(true)} />
+            <Bouton titre="Seulement cette séance" variante="contour" onPress={() => confirmerRemplacement(false)} />
+            <Pressable onPress={() => setRemplacement(null)} style={styles.ajouter}>
+              <Text style={styles.ajouterTexte}>Annuler</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       {repos && (
         <RestTimer
@@ -318,5 +376,15 @@ const styles = StyleSheet.create({
   cocheFaite: { backgroundColor: Colors.success },
   cocheTexte: { color: Colors.text, fontSize: 18, fontWeight: '800' },
   ajouter: { alignItems: 'center', paddingTop: Spacing.sm },
+  remplacer: { alignSelf: 'flex-start', marginTop: Spacing.sm },
+  remplacerTexte: { color: Colors.textSecondary, fontSize: 13, fontWeight: '700' },
+  voile: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: Spacing.lg },
+  fenetre: {
+    backgroundColor: Colors.card,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
   ajouterTexte: { color: Colors.accent, fontWeight: '600' },
 });

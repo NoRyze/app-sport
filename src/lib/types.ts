@@ -5,6 +5,8 @@ export type Sexe = 'homme' | 'femme';
 export type Niveau = 'debutant' | 'intermediaire' | 'avance';
 export type Objectif = 'masse' | 'force' | 'seche' | 'forme';
 export type Materiel = 'salle' | 'halteres' | 'poids_du_corps';
+// En salle : préférer les machines guidées, les poids libres, ou mélanger.
+export type PreferenceExercices = 'mixte' | 'machines' | 'libre';
 
 export type Profile = {
   prenom: string;
@@ -17,6 +19,7 @@ export type Profile = {
   joursParSemaine: number; // 2 à 6
   dureeSeance: number; // minutes
   materiel: Materiel;
+  preference: PreferenceExercices;
   semaines: number; // durée du programme
   notes: string; // blessures, préférences...
 };
@@ -71,6 +74,12 @@ export const MATERIEL_LABELS: Record<Materiel, string> = {
   poids_du_corps: 'Poids du corps',
 };
 
+export const PREFERENCE_LABELS: Record<PreferenceExercices, string> = {
+  mixte: 'Mixte',
+  machines: 'Machines guidées',
+  libre: 'Poids libres (polyarticulaires)',
+};
+
 export const DEFAULT_PROFILE: Profile = {
   prenom: '',
   sexe: 'homme',
@@ -82,6 +91,7 @@ export const DEFAULT_PROFILE: Profile = {
   joursParSemaine: 4,
   dureeSeance: 60,
   materiel: 'salle',
+  preference: 'mixte',
   semaines: 8,
   notes: '',
 };

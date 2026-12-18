@@ -3,12 +3,11 @@
 // et l'app la répète sur le nombre de semaines choisi.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ChoixExercice } from '@/components/choix-exercice';
 import { Bouton, Card, Choix, Compteur, Texte } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { FICHES, GROUPES } from '@/lib/exercices';
 import { construireDepuisModele } from '@/lib/generator';
 import { useApp } from '@/lib/store';
 import type { Exercise, ModeleProgramme, Session } from '@/lib/types';
@@ -47,7 +46,8 @@ export default function EditeurScreen() {
           seances: Array.from({ length: profil.joursParSemaine }, (_, i) => nouvelleSeance(i + 1)),
         },
   );
-  const [choixPour, setChoixPour] = useState<number | null>(null); // index de la séance qui reçoit un exercice
+  // Séance qui reçoit un exercice (et, pour un remplacement, l'exercice à remplacer).
+  const [choixPour, setChoixPour] = useState<{ seance: number; remplace?: number } | null>(null);
 
   // Semaines où au moins une séance a été remplie : on ne les touche pas.
   const semainesCommencees = useMemo(
@@ -147,6 +147,9 @@ export default function EditeurScreen() {
               <View key={`${ex.nom}-${k}`} style={styles.exercice}>
                 <View style={styles.exerciceEntete}>
                   <Text style={styles.exerciceNom}>{ex.nom}</Text>
+                  <Pressable onPress={() => setChoixPour({ seance: i, remplace: k })} hitSlop={6}>
+                    <Text style={styles.icone}>⇄</Text>
+                  </Pressable>
                   <Pressable onPress={() => majSeance(i, { exercices: deplacer(seance.exercices, k, k - 1) })} hitSlop={6}>
                     <Text style={styles.icone}>↑</Text>
                   </Pressable>
@@ -182,7 +185,7 @@ export default function EditeurScreen() {
               </View>
             ))}
 
-            <Pressable onPress={() => setChoixPour(i)} style={styles.ajouter}>
+            <Pressable onPress={() => setChoixPour({ seance: i })} style={styles.ajouter}>
               <Text style={styles.ajouterTexte}>+ Ajouter un exercice</Text>
             </Pressable>
           </Card>
@@ -202,96 +205,17 @@ export default function EditeurScreen() {
 
       <ChoixExercice
         visible={choixPour !== null}
+        actuel={choixPour?.remplace != null ? modele.seances[choixPour.seance].exercices[choixPour.remplace]?.nom : undefined}
         onFermer={() => setChoixPour(null)}
         onChoisir={(nom) => {
           if (choixPour === null) return;
-          majSeance(choixPour, { exercices: [...modele.seances[choixPour].exercices, nouvelExercice(nom)] });
+          const { seance, remplace } = choixPour;
+          if (remplace != null) majExercice(seance, remplace, { nom, conseil: undefined });
+          else majSeance(seance, { exercices: [...modele.seances[seance].exercices, nouvelExercice(nom)] });
           setChoixPour(null);
         }}
       />
     </View>
-  );
-}
-
-// Fenêtre de choix d'un exercice : recherche dans la bibliothèque, classée
-// par groupe musculaire, ou saisie d'un exercice libre.
-function ChoixExercice({
-  visible,
-  onFermer,
-  onChoisir,
-}: {
-  visible: boolean;
-  onFermer: () => void;
-  onChoisir: (nom: string) => void;
-}) {
-  const insets = useSafeAreaInsets();
-  const [recherche, setRecherche] = useState('');
-
-  const sections = useMemo(() => {
-    const filtre = recherche
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '');
-    return GROUPES.map((groupe) => ({
-      title: groupe,
-      data: Object.entries(FICHES)
-        .filter(([, f]) => f.groupe === groupe)
-        .map(([nom, f]) => ({ nom, materiel: f.materiel }))
-        .filter((e) =>
-          `${e.nom} ${e.materiel}`
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[̀-ͯ]/g, '')
-            .includes(filtre),
-        ),
-    })).filter((s) => s.data.length > 0);
-  }, [recherche]);
-
-  function choisir(nom: string) {
-    setRecherche('');
-    onChoisir(nom);
-  }
-
-  return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onFermer}>
-      <View style={[styles.modal, { paddingTop: Spacing.md, paddingBottom: insets.bottom }]}>
-        <View style={styles.modalEntete}>
-          <Text style={styles.modalTitre}>Choisir un exercice</Text>
-          <Pressable onPress={onFermer} hitSlop={8}>
-            <Text style={styles.ajouterTexte}>Fermer</Text>
-          </Pressable>
-        </View>
-        <TextInput
-          value={recherche}
-          onChangeText={setRecherche}
-          placeholder="Rechercher (ex : squat, haltères, dos…)"
-          placeholderTextColor={Colors.textSecondary}
-          style={[styles.input, { marginHorizontal: Spacing.md }]}
-          autoFocus
-        />
-        <SectionList
-          sections={sections}
-          keyExtractor={(item) => item.nom}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: Spacing.md }}
-          renderSectionHeader={({ section }) => <Text style={styles.groupe}>{section.title}</Text>}
-          renderItem={({ item }) => (
-            <Pressable onPress={() => choisir(item.nom)} style={styles.choix}>
-              <Text style={styles.exerciceNom}>{item.nom}</Text>
-              <Text style={styles.materiel}>{item.materiel}</Text>
-            </Pressable>
-          )}
-          ListFooterComponent={
-            recherche.trim() ? (
-              <Pressable onPress={() => choisir(recherche.trim())} style={[styles.choix, { borderColor: Colors.accent }]}>
-                <Text style={styles.exerciceNom}>+ Ajouter « {recherche.trim()} »</Text>
-                <Text style={styles.materiel}>Exercice libre (sans fiche ni images)</Text>
-              </Pressable>
-            ) : null
-          }
-        />
-      </View>
-    </Modal>
   );
 }
 
@@ -323,31 +247,4 @@ const styles = StyleSheet.create({
   inputReps: { width: 110, textAlign: 'center', fontWeight: '700' },
   ajouter: { alignItems: 'center', paddingTop: Spacing.md },
   ajouterTexte: { color: Colors.accent, fontWeight: '700', fontSize: 15 },
-  modal: { flex: 1, backgroundColor: Colors.background },
-  modalEntete: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.md,
-    marginBottom: Spacing.md,
-  },
-  modalTitre: { color: Colors.text, fontSize: 20, fontWeight: '800' },
-  groupe: {
-    color: Colors.accent,
-    fontSize: 12,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    marginTop: Spacing.md,
-    marginBottom: Spacing.sm,
-    backgroundColor: Colors.background,
-  },
-  choix: {
-    backgroundColor: Colors.card,
-    borderRadius: Radius.md,
-    padding: Spacing.md,
-    marginBottom: Spacing.sm,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  materiel: { color: Colors.textSecondary, fontSize: 13, marginTop: 2 },
 });

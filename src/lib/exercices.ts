@@ -17,6 +17,22 @@ export type FicheExercice = {
   poidsDuCorps?: number;
 };
 
+// Type de matériel : sert à filtrer les exercices et à choisir entre
+// machines guidées et poids libres.
+export type TypeExercice = 'machine' | 'libre' | 'pdc';
+export const TYPE_LABELS: Record<TypeExercice, string> = {
+  machine: 'Machine guidée',
+  libre: 'Poids libre',
+  pdc: 'Poids du corps',
+};
+
+export function typeExercice(fiche: FicheExercice): TypeExercice {
+  const m = fiche.materiel.toLowerCase();
+  if (/machine|poulie|rameur/.test(m)) return 'machine';
+  if (/halt|kettlebell|disque|medicine|barre olympique|barre ez|barre ou/.test(m)) return 'libre';
+  return 'pdc';
+}
+
 const IMG_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
 
 export function imagesExercice(fiche: FicheExercice): string[] {
@@ -885,6 +901,320 @@ export const FICHES: Record<string, FicheExercice> = {
       'Sans plier les coudes, rapproche les omoplates.',
       'Puis écarte-les en poussant le sol.',
       'Mouvement de petite amplitude.',
+    ],
+  },
+
+  // ---------- Machines guidées ----------
+  'Leg extension': {
+    groupe: 'Jambes',
+    image: 'Leg_Extensions',
+    materiel: 'Machine leg extension',
+    muscles: 'Quadriceps',
+    position: [
+      'Dos bien calé, genoux alignés avec l’axe de la machine.',
+      'Le boudin repose sur le bas des tibias, au-dessus des chevilles.',
+      'Tends les jambes complètement en serrant les quadriceps.',
+      'Redescends lentement sans laisser tomber la charge.',
+    ],
+  },
+  'Leg curl assis': {
+    groupe: 'Jambes',
+    image: 'Seated_Leg_Curl',
+    materiel: 'Machine leg curl assis',
+    muscles: 'Ischio-jambiers',
+    position: [
+      'Assis, genoux alignés avec l’axe de la machine.',
+      'Le boudin du bas derrière les chevilles, celui du haut bloque les cuisses.',
+      'Plie les genoux en ramenant les talons sous le siège.',
+      'Remonte lentement en contrôlant.',
+    ],
+  },
+  'Squat Smith machine': {
+    groupe: 'Jambes',
+    image: 'Smith_Machine_Squat',
+    materiel: 'Smith machine (barre guidée)',
+    muscles: 'Quadriceps, fessiers',
+    position: [
+      'Barre sur le haut du dos, pieds légèrement devant la barre.',
+      'Déverrouille la barre en tournant les poignets.',
+      'Descends en gardant le dos droit, genoux dans l’axe des pieds.',
+      'Remonte en poussant dans les talons, puis reverrouille la barre.',
+    ],
+  },
+  'Romanian deadlift Smith machine': {
+    groupe: 'Jambes',
+    image: 'Smith_Machine_Stiff-Legged_Deadlift',
+    materiel: 'Smith machine (barre guidée)',
+    muscles: 'Ischio-jambiers, fessiers',
+    position: [
+      'Debout, barre en main devant les cuisses, genoux légèrement fléchis.',
+      'Pousse les fesses en arrière en gardant le dos plat.',
+      'Descends la barre le long des jambes jusqu’à sentir l’étirement des ischios.',
+      'Remonte en serrant les fessiers.',
+    ],
+  },
+  'Hip thrust barre': {
+    groupe: 'Jambes',
+    image: 'Barbell_Hip_Thrust',
+    materiel: 'Banc plat et barre olympique (avec une mousse)',
+    muscles: 'Fessiers, ischio-jambiers',
+    position: [
+      'Haut du dos appuyé sur le banc, barre posée sur les hanches.',
+      'Pieds à plat, largeur de hanches.',
+      'Pousse les hanches vers le haut jusqu’à l’alignement épaules-genoux.',
+      'Serre les fessiers 1 s en haut, puis redescends.',
+    ],
+  },
+  'Abducteurs machine': {
+    groupe: 'Jambes',
+    image: 'Thigh_Abductor',
+    materiel: 'Machine abducteurs',
+    muscles: 'Moyen fessier (côté des hanches)',
+    position: [
+      'Assis, dos calé, coussins contre l’extérieur des genoux.',
+      'Écarte les jambes le plus loin possible.',
+      'Marque une pause en position ouverte.',
+      'Reviens lentement sans relâcher.',
+    ],
+  },
+  'Adducteurs machine': {
+    groupe: 'Jambes',
+    image: 'Thigh_Adductor',
+    materiel: 'Machine adducteurs',
+    muscles: 'Adducteurs (intérieur des cuisses)',
+    position: [
+      'Assis, dos calé, coussins contre l’intérieur des genoux.',
+      'Serre les jambes l’une contre l’autre.',
+      'Marque une pause jambes fermées.',
+      'Rouvre lentement en contrôlant.',
+    ],
+  },
+  'Mollets assis machine': {
+    groupe: 'Jambes',
+    image: 'Seated_Calf_Raise',
+    materiel: 'Machine à mollets assis',
+    muscles: 'Mollets (soléaire)',
+    position: [
+      'Assis, avant des pieds sur la marche, genoux sous les coussins.',
+      'Descends les talons au maximum.',
+      'Monte sur la pointe des pieds le plus haut possible.',
+      'Pause en haut, puis redescends lentement.',
+    ],
+  },
+  'Hyperextensions': {
+    groupe: 'Jambes',
+    image: 'Hyperextensions_Back_Extensions',
+    materiel: 'Banc à lombaires (banc romain)',
+    muscles: 'Lombaires, fessiers, ischio-jambiers',
+    position: [
+      'Hanches posées sur le coussin, chevilles bloquées.',
+      'Bras croisés sur la poitrine, dos plat.',
+      'Descends le buste en pliant aux hanches.',
+      'Remonte jusqu’à l’alignement du corps, sans cambrer.',
+    ],
+  },
+  'Chest press machine': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Leverage_Chest_Press',
+    materiel: 'Machine développé couché (chest press)',
+    muscles: 'Pectoraux, triceps, épaules',
+    position: [
+      'Règle le siège : poignées à hauteur du milieu de la poitrine.',
+      'Dos et omoplates collés au dossier.',
+      'Pousse jusqu’à bras presque tendus.',
+      'Reviens lentement jusqu’à l’étirement des pectoraux.',
+    ],
+  },
+  'Développé incliné machine': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Leverage_Incline_Chest_Press',
+    materiel: 'Machine développé incliné',
+    muscles: 'Haut des pectoraux, épaules, triceps',
+    position: [
+      'Poignées à hauteur du haut de la poitrine.',
+      'Dos collé au dossier, pieds au sol.',
+      'Pousse vers le haut et l’avant.',
+      'Redescends en contrôlant.',
+    ],
+  },
+  'Développé couché Smith machine': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Smith_Machine_Bench_Press',
+    materiel: 'Smith machine et banc plat',
+    muscles: 'Pectoraux, triceps, épaules',
+    position: [
+      'Allongé, la barre tombe au niveau du bas des pectoraux.',
+      'Prise un peu plus large que les épaules.',
+      'Descends la barre jusqu’à frôler la poitrine.',
+      'Pousse jusqu’à bras tendus, puis reverrouille.',
+    ],
+  },
+  'Pec deck': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Butterfly',
+    materiel: 'Machine pec deck (butterfly)',
+    muscles: 'Pectoraux',
+    position: [
+      'Dos collé au dossier, poignées à hauteur de poitrine.',
+      'Coudes légèrement fléchis.',
+      'Ramène les bras devant toi en serrant les pectoraux.',
+      'Reviens lentement jusqu’à l’étirement.',
+    ],
+  },
+  'Écarté poulie vis-à-vis': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Cable_Crossover',
+    materiel: 'Double poulie haute (vis-à-vis)',
+    muscles: 'Pectoraux',
+    position: [
+      'Une poignée dans chaque main, un pied en avant.',
+      'Buste légèrement penché, coudes un peu fléchis.',
+      'Ramène les mains l’une vers l’autre devant le bassin.',
+      'Reviens lentement bras ouverts.',
+    ],
+  },
+  'Shoulder press machine': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Machine_Shoulder_Military_Press',
+    materiel: 'Machine développé épaules',
+    muscles: 'Épaules, triceps',
+    position: [
+      'Poignées à hauteur des épaules, dos collé.',
+      'Pousse vers le haut sans verrouiller les coudes.',
+      'Ne cambre pas le bas du dos.',
+      'Redescends jusqu’aux épaules en contrôlant.',
+    ],
+  },
+  'Élévations latérales poulie': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Cable_Seated_Lateral_Raise',
+    materiel: 'Poulie basse avec poignée',
+    muscles: 'Épaules (deltoïde moyen)',
+    position: [
+      'Poignée dans la main opposée à la poulie.',
+      'Bras légèrement fléchi.',
+      'Monte le bras sur le côté jusqu’à l’horizontale.',
+      'Redescends lentement.',
+    ],
+  },
+  'Reverse pec deck': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Reverse_Machine_Flyes',
+    materiel: 'Machine pec deck (en sens inverse)',
+    muscles: 'Arrière des épaules, haut du dos',
+    position: [
+      'Assis face au dossier, poignées à hauteur d’épaules.',
+      'Bras presque tendus.',
+      'Ouvre les bras vers l’arrière en serrant les omoplates.',
+      'Reviens lentement.',
+    ],
+  },
+  'Dips machine': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Dip_Machine',
+    materiel: 'Machine à dips assis',
+    muscles: 'Triceps, pectoraux',
+    position: [
+      'Assis, dos calé, poignées de chaque côté.',
+      'Coudes près du corps.',
+      'Pousse vers le bas jusqu’à bras tendus.',
+      'Remonte lentement jusqu’à 90° aux coudes.',
+    ],
+  },
+  'Extension triceps machine': {
+    groupe: 'Pectoraux, épaules, triceps',
+    image: 'Machine_Triceps_Extension',
+    materiel: 'Machine extension triceps',
+    muscles: 'Triceps',
+    position: [
+      'Coudes posés sur le coussin, alignés avec l’axe.',
+      'Poignées en main, avant-bras pliés.',
+      'Tends les bras complètement.',
+      'Reviens lentement.',
+    ],
+  },
+  'Rowing machine': {
+    groupe: 'Dos, biceps',
+    image: 'Leverage_Iso_Row',
+    materiel: 'Machine rowing assis',
+    muscles: 'Dos (milieu), biceps',
+    position: [
+      'Poitrine contre le coussin, poignées à bout de bras.',
+      'Tire les coudes vers l’arrière, près du corps.',
+      'Serre les omoplates en fin de mouvement.',
+      'Reviens lentement bras tendus.',
+    ],
+  },
+  'High row machine': {
+    groupe: 'Dos, biceps',
+    image: 'Leverage_High_Row',
+    materiel: 'Machine tirage haut (high row)',
+    muscles: 'Grand dorsal, dos',
+    position: [
+      'Cuisses bloquées, poignées en haut devant toi.',
+      'Tire vers le bas et l’arrière jusqu’aux épaules.',
+      'Poitrine sortie, épaules basses.',
+      'Remonte lentement.',
+    ],
+  },
+  'Tirage vertical prise serrée': {
+    groupe: 'Dos, biceps',
+    image: 'Close-Grip_Front_Lat_Pulldown',
+    materiel: 'Poulie haute avec barre (prise serrée)',
+    muscles: 'Grand dorsal, biceps',
+    position: [
+      'Mains serrées sur la barre, cuisses bloquées.',
+      'Buste légèrement penché en arrière.',
+      'Tire la barre vers le haut de la poitrine.',
+      'Remonte bras tendus en contrôlant.',
+    ],
+  },
+  'Pullover poulie': {
+    groupe: 'Dos, biceps',
+    image: 'Straight-Arm_Pulldown',
+    materiel: 'Poulie haute avec barre droite ou corde',
+    muscles: 'Grand dorsal',
+    position: [
+      'Debout face à la poulie, bras tendus devant toi.',
+      'Buste légèrement penché.',
+      'Descends la barre jusqu’aux cuisses en gardant les bras tendus.',
+      'Remonte lentement.',
+    ],
+  },
+  'Curl machine': {
+    groupe: 'Dos, biceps',
+    image: 'Machine_Bicep_Curl',
+    materiel: 'Machine curl biceps',
+    muscles: 'Biceps',
+    position: [
+      'Arrière des bras bien à plat sur le pupitre.',
+      'Poignées en main, bras tendus.',
+      'Plie les coudes en serrant les biceps.',
+      'Redescends lentement.',
+    ],
+  },
+  'Curl pupitre machine': {
+    groupe: 'Dos, biceps',
+    image: 'Machine_Preacher_Curls',
+    materiel: 'Machine curl au pupitre',
+    muscles: 'Biceps',
+    position: [
+      'Aisselles calées en haut du pupitre.',
+      'Bras presque tendus au départ.',
+      'Monte les poignées vers les épaules.',
+      'Redescends lentement sans tendre complètement.',
+    ],
+  },
+  'Crunch machine': {
+    groupe: 'Abdos, gainage',
+    image: 'Ab_Crunch_Machine',
+    materiel: 'Machine à abdominaux',
+    muscles: 'Abdominaux',
+    position: [
+      'Assis, poignées en main ou bras sur les coussins.',
+      'Enroule le buste vers les genoux.',
+      'Expire en contractant les abdos.',
+      'Reviens lentement.',
     ],
   },
 

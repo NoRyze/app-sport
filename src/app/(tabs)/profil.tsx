@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, TextInput, Text, View } from 'react-native';
 import { Bouton, Card, Choix, Compteur, SousTitre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/store';
-import { MATERIEL_LABELS, NIVEAU_LABELS, OBJECTIF_LABELS, type Profile } from '@/lib/types';
+import { MATERIEL_LABELS, NIVEAU_LABELS, OBJECTIF_LABELS, PREFERENCE_LABELS, type Profile } from '@/lib/types';
 
 export default function ProfilScreen() {
   const { profil, majProfil, generer, enGeneration } = useApp();
@@ -45,6 +45,14 @@ export default function ProfilScreen() {
         <Choix label="Niveau" valeur={profil.niveau} options={NIVEAU_LABELS} onChange={(v) => maj('niveau', v)} />
         <Choix label="Objectif" valeur={profil.objectif} options={OBJECTIF_LABELS} onChange={(v) => maj('objectif', v)} />
         <Choix label="Matériel" valeur={profil.materiel} options={MATERIEL_LABELS} onChange={(v) => maj('materiel', v)} />
+        {profil.materiel === 'salle' && (
+          <Choix
+            label="Type d'exercices"
+            valeur={profil.preference ?? 'mixte'}
+            options={PREFERENCE_LABELS}
+            onChange={(v) => maj('preference', v)}
+          />
+        )}
         <Compteur label="Séances / semaine" valeur={profil.joursParSemaine} min={2} max={6} onChange={(v) => maj('joursParSemaine', v)} />
         <Compteur label="Durée séance" valeur={profil.dureeSeance} min={30} max={120} pas={15} unite="min" onChange={(v) => maj('dureeSeance', v)} />
         <Compteur label="Durée programme" valeur={profil.semaines} min={4} max={16} unite="sem." onChange={(v) => maj('semaines', v)} />
