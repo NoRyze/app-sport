@@ -60,7 +60,9 @@ if (!html.includes('manifest.webmanifest')) {
     )
     .replace(
       '</body>',
-      `<script>if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('${base}sw.js',{scope:'${base}'})})}</script>\n</body>`,
+      // Quand une nouvelle version de l'app est installée, on recharge la page
+      // une fois pour l'afficher tout de suite (sinon il faudrait rouvrir l'app deux fois).
+      `<script>if('serviceWorker' in navigator){var dejaControle=!!navigator.serviceWorker.controller,recharge=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(dejaControle&&!recharge){recharge=true;location.reload()}});addEventListener('load',function(){navigator.serviceWorker.register('${base}sw.js',{scope:'${base}'}).then(function(r){r.update()})})}</script>\n</body>`,
     );
   fs.writeFileSync(indexPath, html);
 }
