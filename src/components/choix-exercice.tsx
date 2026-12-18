@@ -41,7 +41,7 @@ export function ChoixExercice({
       const fiche = FICHES[nom];
       if (!fiche || nom === actuel) return false;
       if (filtre !== 'tous' && typeExercice(fiche) !== filtre) return false;
-      return sansAccents(`${nom} ${fiche.materiel} ${fiche.muscles}`).includes(texte);
+      return sansAccents(`${nom} ${(fiche.aussi ?? []).join(' ')} ${fiche.materiel} ${fiche.muscles}`).includes(texte);
     };
     const proches = actuel ? exercicesProches(actuel).filter(garder) : [];
     // Si l'exercice n'appartient à aucun mouvement connu, on propose son groupe musculaire.
@@ -77,7 +77,7 @@ export function ChoixExercice({
           <TextInput
             value={recherche}
             onChangeText={setRecherche}
-            placeholder="Rechercher (ex : squat, machine, dos…)"
+            placeholder="Rechercher (ex : bûcheron, squat, machine, dos…)"
             placeholderTextColor={Colors.textSecondary}
             style={styles.input}
           />
@@ -100,6 +100,7 @@ export function ChoixExercice({
                   <Text style={styles.nom}>{item}</Text>
                   <Text style={[styles.badge, type === 'machine' && styles.badgeMachine]}>{TYPE_LABELS[type]}</Text>
                 </View>
+                {fiche.aussi?.length ? <Text style={styles.aussi}>Aussi appelé : {fiche.aussi.join(', ')}</Text> : null}
                 <Text style={styles.materiel}>
                   {fiche.materiel} · {fiche.muscles}
                 </Text>
@@ -171,4 +172,5 @@ const styles = StyleSheet.create({
   },
   badgeMachine: { color: Colors.text, backgroundColor: Colors.accentSoft },
   materiel: { color: Colors.textSecondary, fontSize: 13, marginTop: 2 },
+  aussi: { color: Colors.accent, fontSize: 12, marginTop: 2, fontWeight: '600' },
 });
