@@ -86,9 +86,12 @@ export default function BilanScreen() {
       <Card>
         <SousTitre>Tonnage par semaine</SousTitre>
         <Barres
-          donnees={bilan.tonnageParSemaine.map((s) => ({ label: `S${s.semaine}`, valeur: s.tonnage }))}
+          donnees={bilan.tonnageParSemaine.map((s) => ({ label: s.decharge ? `S${s.semaine}↓` : `S${s.semaine}`, valeur: s.tonnage }))}
           format={(v) => (v >= 1000 ? `${fmt(v / 1000)}t` : String(v))}
         />
+        {bilan.tonnageParSemaine.some((s) => s.decharge) && (
+          <Text style={styles.note}>↓ = semaine de décharge : le tonnage baisse, c’est normal.</Text>
+        )}
       </Card>
 
       <Card>
@@ -97,7 +100,9 @@ export default function BilanScreen() {
           <Texte secondaire>Pas encore de données : valide des séries avec leur charge.</Texte>
         ) : (
           <>
-            <Text style={styles.note}>Force estimée (1RM) : charge max théorique pour 1 répétition.</Text>
+            <Text style={styles.note}>
+              Force estimée (1RM) : charge max théorique pour 1 répétition. Les semaines de décharge ne sont pas comptées.
+            </Text>
             {bilan.progression.map((p) => {
               const gain = p.seances >= 2 ? pct(p.debut, p.fin) : 0;
               return (

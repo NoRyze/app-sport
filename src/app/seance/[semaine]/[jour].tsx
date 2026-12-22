@@ -12,7 +12,7 @@ import { RestTimer } from '@/components/rest-timer';
 import { Bouton, Card, Texte, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { ficheExercice, imagesExercice } from '@/lib/exercices';
-import { calories, derniereCharge, dureeMinutes, formatDuree, formatTonnage, seriesFaites, tonnageSeance } from '@/lib/stats';
+import { calories, chargeDecharge, derniereCharge, dureeMinutes, estDecharge, formatDuree, formatTonnage, seriesFaites, tonnageSeance } from '@/lib/stats';
 import { useApp } from '@/lib/store';
 import { cleSeance, type Exercise, type SeanceLog, type SerieLog } from '@/lib/types';
 
@@ -38,7 +38,9 @@ export default function SeanceScreen() {
   const jour = Number(params.jour);
   const cle = cleSeance(semaine, jour);
   const { programme, logs, majLog, profil, remplacerExercice } = useApp();
-  const seance = programme?.semaines.find((s) => s.numero === semaine)?.sessions.find((s) => s.jour === jour);
+  const semaineProg = programme?.semaines.find((s) => s.numero === semaine);
+  const seance = semaineProg?.sessions.find((s) => s.jour === jour);
+  const decharge = estDecharge(semaineProg);
 
   const [repos, setRepos] = useState<{ finA: number; total: number } | null>(null);
   // Remplacement d'un exercice : choix du nouvel exercice, puis "cette séance" ou "toutes les semaines".
@@ -66,7 +68,9 @@ export default function SeanceScreen() {
     terminee: false,
     series: Object.fromEntries(
       seance.exercices.map((ex, i) => {
-        const charge = derniereCharge(programme, logs, ex.nom, cle);
+        const derniere = derniereCharge(programme, logs, ex.nom, cle);
+        // En décharge : charge d'avant allégée d'environ 15 %.
+        const charge = derniere != null && decharge ? chargeDecharge(derniere) : derniere;
         return [i, Array.from({ length: ex.series }, () => ({ poids: charge, reps: null, fait: false }))];
       }),
     ),
@@ -152,6 +156,13 @@ export default function SeanceScreen() {
     setRemplacement(null);
   }
 
+  function conseilDecharge(nom: string) {
+    const derniere: number | null = derniereCharge(programme!, logs, nom, cle);
+    if (!derniere) return null;
+    const fr = (n: number) => n.toLocaleString('fr-FR');
+    return `Charge conseillée : ${fr(chargeDecharge(derniere))} kg (au lieu de ${fr(derniere)} kg)`;
+  }
+
   const totalSeries = seance.exercices.reduce((n, _, i) => n + (log.series[i]?.length ?? 0), 0);
   const tonnage = tonnageSeance(seance, log, profil.poids);
   const minutes = dureeMinutes(log);
@@ -171,6 +182,15 @@ export default function SeanceScreen() {
           <Resume label="Séries" valeur={`${seriesFaites(log)}/${totalSeries}`} />
         </View>
         {log.terminee && <Text style={styles.terminee}>✅ Séance terminée et enregistrée</Text>}
+        {decharge && (
+          <Card style={styles.decharge}>
+            <Text style={styles.dechargeTitre}>🔋 Semaine de décharge</Text>
+            <Text style={styles.objectif}>
+              Allège tes charges d’environ 15 % et reste loin de l’échec (2 à 4 reps en réserve). Les charges
+              conseillées sont indiquées sous chaque exercice. Cette semaine ne compte pas dans ta progression de force.
+            </Text>
+          </Card>
+        )}
 
         {seance.exercices.map((ex, i) => {
           const fiche = ficheExercice(ex.nom);
@@ -199,6 +219,9 @@ export default function SeanceScreen() {
                 <Pressable onPress={() => setARemplacer(i)} style={styles.remplacer} hitSlop={6}>
                   <Text style={styles.remplacerTexte}>⇄ Remplacer l’exercice</Text>
                 </Pressable>
+              )}
+              {decharge && conseilDecharge(ex.nom) && (
+                <Text style={styles.conseil}>🔋 {conseilDecharge(ex.nom)}</Text>
               )}
               {ex.conseil ? <Text style={styles.conseil}>💡 {ex.conseil}</Text> : null}
 
@@ -376,6 +399,8 @@ const styles = StyleSheet.create({
   cocheFaite: { backgroundColor: Colors.success },
   cocheTexte: { color: Colors.text, fontSize: 18, fontWeight: '800' },
   ajouter: { alignItems: 'center', paddingTop: Spacing.sm },
+  decharge: { borderColor: Colors.success, marginBottom: Spacing.md },
+  dechargeTitre: { color: Colors.success, fontWeight: '800', fontSize: 15, marginBottom: 4 },
   remplacer: { alignSelf: 'flex-start', marginTop: Spacing.sm },
   remplacerTexte: { color: Colors.textSecondary, fontSize: 13, fontWeight: '700' },
   voile: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: Spacing.lg },

@@ -262,7 +262,12 @@ function construireSeance(modele: Modele, jour: number, profil: Profile, semaine
       reps: gainage ? '30-45 s' : poly ? params.repsPoly : params.repsIso,
       repos: poly ? params.repos : params.reposIso,
       intensite: `RPE ${poly ? phase.rpe : Math.min(phase.rpe + 1, 9)}`,
-      conseil: poly && semaine === 1 ? 'Trouve une charge où il te reste 2 à 3 répétitions en réserve.' : undefined,
+      conseil:
+        poly && semaine === 1
+          ? 'Trouve une charge où il te reste 2 à 3 répétitions en réserve.'
+          : phase.theme === 'Décharge' && poly
+            ? 'Décharge : environ 15 % plus léger que la semaine dernière.'
+            : undefined,
     };
   });
 

@@ -1,6 +1,6 @@
 // Calculs : tonnage, durée, calories, records et bilan.
 import { ficheExercice } from './exercices';
-import { cleSeance, type Program, type SeanceLog, type Session } from './types';
+import { cleSeance, type Program, type SeanceLog, type Session, type Week } from './types';
 
 // Charge réelle d'une série : charge saisie + part du poids du corps
 // pour les exercices au poids du corps (pompes, tractions...).
@@ -43,7 +43,20 @@ export function calories(minutes: number, poidsCorps: number, met = 5) {
 // 1RM estimé (charge max pour 1 répétition), formule d'Epley.
 export const unRM = (charge: number, reps: number) => (reps <= 1 ? charge : charge * (1 + reps / 30));
 
+// Semaine de décharge : on garde le même programme mais on allège les charges
+// pour laisser le corps récupérer (environ -15 %, effort facile, jamais à l'échec).
+export const estDecharge = (semaine: Week | undefined) => semaine?.theme === 'Décharge';
+export const ALLEGEMENT_DECHARGE = 0.85;
+
+// Charge allégée, arrondie à ce qu'on trouve en salle (2,5 kg, ou 1 kg pour les petites charges).
+export function chargeDecharge(charge: number) {
+  const pas = charge >= 20 ? 2.5 : 1;
+  return Math.max(0, Math.round((charge * ALLEGEMENT_DECHARGE) / pas) * pas);
+}
+
 // Dernière charge utilisée pour un exercice (pour pré-remplir la séance suivante).
+// Les semaines de décharge sont ignorées : après la décharge, on repart des
+// charges d'avant, pas des charges allégées.
 export function derniereCharge(programme: Program, logs: Record<string, SeanceLog>, nomExercice: string, avant: string) {
   let resultat: number | null = null;
   for (const semaine of programme.semaines) {
@@ -51,7 +64,7 @@ export function derniereCharge(programme: Program, logs: Record<string, SeanceLo
       const cle = cleSeance(semaine.numero, seance.jour);
       if (cle === avant) return resultat;
       const log = logs[cle];
-      if (!log) continue;
+      if (!log || estDecharge(semaine)) continue;
       seance.exercices.forEach((ex, i) => {
         if (ex.nom !== nomExercice) return;
         const faites = (log.series[i] ?? []).filter((s) => s.fait && s.poids != null);
@@ -76,7 +89,7 @@ export type Bilan = {
   tonnageTotal: number;
   minutesTotal: number;
   caloriesTotal: number;
-  tonnageParSemaine: { semaine: number; tonnage: number }[];
+  tonnageParSemaine: { semaine: number; tonnage: number; decharge: boolean }[];
   progression: ProgressionExercice[];
 };
 
@@ -99,6 +112,8 @@ export function calculerBilan(programme: Program, logs: Record<string, SeanceLog
       tonnageSemaine += t;
       minutesTotal += dureeMinutes(log);
 
+      // La progression de force ne compte pas les semaines de décharge (charges volontairement plus légères).
+      if (estDecharge(semaine)) continue;
       seance.exercices.forEach((ex, i) => {
         const faites = (log.series[i] ?? []).filter((s) => s.fait && s.reps);
         if (!faites.length) return;
@@ -113,7 +128,7 @@ export function calculerBilan(programme: Program, logs: Record<string, SeanceLog
       });
     }
     tonnageTotal += tonnageSemaine;
-    tonnageParSemaine.push({ semaine: semaine.numero, tonnage: tonnageSemaine });
+    tonnageParSemaine.push({ semaine: semaine.numero, tonnage: tonnageSemaine, decharge: estDecharge(semaine) });
   }
 
   const progression = [...parExercice.entries()]
