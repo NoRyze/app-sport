@@ -35,6 +35,7 @@ type AppState = {
   enregistrerProgramme: (programme: Program, nouveau: boolean) => Promise<void>;
   // modif reçoit la dernière version de la séance (ou `initial` si elle n'existe pas encore)
   majLog: (cle: string, initial: SeanceLog, modif: (log: SeanceLog) => SeanceLog) => Promise<void>;
+  effacerLog: (cle: string) => Promise<void>;
   // Remplace un exercice d'une séance ; partout = aussi dans la même séance des semaines suivantes
   remplacerExercice: (semaine: number, jour: number, index: number, nouveauNom: string, partout: boolean) => Promise<void>;
   ajouterMesure: (mesure: Mesure) => Promise<void>;
@@ -123,6 +124,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await saveLogs(programme.id, nouveaux);
   }
 
+  // Annule une séance commencée par erreur : elle redevient « jamais ouverte ».
+  async function effacerLog(cle: string) {
+    if (!programme) return;
+    const { [cle]: _efface, ...reste } = logsRef.current;
+    setLogs(reste);
+    await saveLogs(programme.id, reste);
+  }
+
   async function remplacerExercice(semaine: number, jour: number, index: number, nouveauNom: string, partout: boolean) {
     if (!programme) return;
     const ancien = programme.semaines.find((s) => s.numero === semaine)?.sessions.find((s) => s.jour === jour)?.exercices[index];
@@ -204,6 +213,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         generer,
         enregistrerProgramme,
         majLog,
+        effacerLog,
         remplacerExercice,
         ajouterMesure,
         supprimerMesure,

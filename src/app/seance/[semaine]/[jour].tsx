@@ -2,7 +2,7 @@
 // le chrono de repos se lance quand tu valides une série, et le résumé
 // (tonnage, durée, calories) se met à jour en direct.
 import { Image } from 'expo-image';
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -51,7 +51,7 @@ export default function SeanceScreen() {
   const semaine = Number(params.semaine);
   const jour = Number(params.jour);
   const cle = cleSeance(semaine, jour);
-  const { programme, logs, majLog, profil, remplacerExercice } = useApp();
+  const { programme, logs, majLog, effacerLog, profil, remplacerExercice } = useApp();
   const semaineProg = programme?.semaines.find((s) => s.numero === semaine);
   const seance = semaineProg?.sessions.find((s) => s.jour === jour);
   const decharge = estDecharge(semaineProg);
@@ -161,6 +161,25 @@ export default function SeanceScreen() {
         series: { ...l.series, [indexExo]: [...series, { poids: derniere?.poids ?? null, reps: null, fait: false }] },
       };
     });
+  }
+
+  // Séance commencée par erreur : on efface tout ce qui a été noté et on revient en arrière.
+  function annuler() {
+    const efface = () => {
+      setRepos(null);
+      effacerLog(cle);
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    };
+    const message = 'Les séries notées dans cette séance seront effacées. Elle redeviendra comme si tu ne l’avais jamais commencée.';
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Annuler la séance ?\n\n${message}`)) efface();
+      return;
+    }
+    Alert.alert('Annuler la séance ?', message, [
+      { text: 'Garder', style: 'cancel' },
+      { text: 'Annuler la séance', style: 'destructive', onPress: efface },
+    ]);
   }
 
   function terminer() {
@@ -360,6 +379,12 @@ export default function SeanceScreen() {
         />
 
         {!log.terminee && <Bouton titre="Terminer la séance" onPress={terminer} />}
+        {!log.terminee && logs[cle] && (
+          <Pressable onPress={annuler} style={styles.annuler} hitSlop={8}>
+            <Ionicons name="close-circle-outline" size={16} color={Colors.textSecondary} />
+            <Text style={styles.annulerTexte}>Annuler la séance (commencée par erreur)</Text>
+          </Pressable>
+        )}
       </ScrollView>
 
       <ChoixExercice
@@ -579,6 +604,8 @@ function LigneSerie({
 }
 
 const styles = StyleSheet.create({
+  annuler: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: Spacing.md },
+  annulerTexte: { color: Colors.textSecondary, fontSize: 14 },
   carteRecords: { gap: 4, marginBottom: Spacing.md, borderColor: Colors.accent },
   recordsEntete: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   recordsTitre: { color: Colors.text, fontSize: 16, fontWeight: '500' },
