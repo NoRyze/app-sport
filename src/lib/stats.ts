@@ -57,7 +57,7 @@ export function chargeDecharge(charge: number) {
 // Dernière charge utilisée pour un exercice (pour pré-remplir la séance suivante).
 // Les semaines de décharge sont ignorées : après la décharge, on repart des
 // charges d'avant, pas des charges allégées.
-export function derniereCharge(programme: Program, logs: Record<string, SeanceLog>, nomExercice: string, avant: string) {
+export function derniereCharge(programme: Program, logs: Record<string, SeanceLog>, nomExercice: string, avant: string): number | null {
   let resultat: number | null = null;
   for (const semaine of programme.semaines) {
     for (const seance of semaine.sessions) {

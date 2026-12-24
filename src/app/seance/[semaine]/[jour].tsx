@@ -9,7 +9,9 @@ import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextIn
 import { ChoixExercice } from '@/components/choix-exercice';
 
 import { RestTimer } from '@/components/rest-timer';
-import { Bouton, Card, Texte, Titre } from '@/components/ui';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+import { Bouton, Card, Halo, Surtitre, Texte, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { ficheExercice, imagesExercice } from '@/lib/exercices';
 import { calories, chargeDecharge, derniereCharge, dureeMinutes, estDecharge, formatDuree, formatTonnage, seriesFaites, tonnageSeance } from '@/lib/stats';
@@ -42,7 +44,9 @@ export default function SeanceScreen() {
   const seance = semaineProg?.sessions.find((s) => s.jour === jour);
   const decharge = estDecharge(semaineProg);
 
-  const [repos, setRepos] = useState<{ finA: number; total: number } | null>(null);
+  const [repos, setRepos] = useState<{ finA: number; total: number; ensuite?: string } | null>(null);
+  // Exercices terminés que tu as rouverts (sinon ils restent repliés).
+  const [ouverts, setOuverts] = useState<number[]>([]);
   // Remplacement d'un exercice : choix du nouvel exercice, puis "cette séance" ou "toutes les semaines".
   const [aRemplacer, setARemplacer] = useState<number | null>(null);
   const [remplacement, setRemplacement] = useState<{ index: number; nom: string } | null>(null);
@@ -99,7 +103,21 @@ export default function SeanceScreen() {
       }
       return { ...l, debut: l.debut ?? maintenant, derniereActivite: maintenant, series: { ...l.series, [indexExo]: series } };
     });
-    if (fait) setRepos({ finA: Date.now() + ex.repos * 1000, total: ex.repos });
+    if (fait) setRepos({ finA: Date.now() + ex.repos * 1000, total: ex.repos, ensuite: prochaineSerie(indexExo, indexSerie) });
+  }
+
+  // Texte "Ensuite" du chrono : la prochaine série pas encore validée.
+  function prochaineSerie(indexExo: number, indexSerie: number) {
+    const fr = (n: number) => n.toLocaleString('fr-FR');
+    const series = log.series[indexExo] ?? [];
+    const suivante = series.findIndex((x, k) => k > indexSerie && !x.fait);
+    const ex = seance!.exercices[indexExo];
+    if (suivante >= 0) {
+      const poids = series[suivante].poids ?? series[indexSerie].poids;
+      return `Série ${suivante + 1} · ${poids != null ? `${fr(poids)} kg × ` : ''}${ex.reps}`;
+    }
+    const exoSuivant = seance!.exercices.findIndex((_, k) => k > indexExo && (log.series[k] ?? []).some((x) => !x.fait));
+    return exoSuivant >= 0 ? `${seance!.exercices[exoSuivant].nom} · ${seance!.exercices[exoSuivant].series} × ${seance!.exercices[exoSuivant].reps}` : 'Dernière série, bravo !';
   }
 
   function ajouterSerie(indexExo: number) {
@@ -166,25 +184,44 @@ export default function SeanceScreen() {
   const totalSeries = seance.exercices.reduce((n, _, i) => n + (log.series[i]?.length ?? 0), 0);
   const tonnage = tonnageSeance(seance, log, profil.poids);
   const minutes = dureeMinutes(log);
+  const exoFini = (i: number) => (log.series[i] ?? []).length > 0 && (log.series[i] ?? []).every((x) => x.fait);
+  // Exercice en cours : le premier qui a encore des séries à valider.
+  const enCours = log.terminee ? -1 : seance.exercices.findIndex((_, i) => !exoFini(i));
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[styles.page, repos && { paddingBottom: 220 }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.page, repos && { paddingBottom: 140 }]} keyboardShouldPersistTaps="handled">
         <Stack.Screen options={{ title: `Semaine ${semaine} · Séance ${jour}` }} />
+        <Halo />
+        <Surtitre>{seance.focus}</Surtitre>
         <Titre>{seance.nom}</Titre>
-        <Texte secondaire>{seance.focus}</Texte>
 
-        {/* Résumé en direct */}
-        <View style={styles.resume}>
-          <Resume label="Tonnage" valeur={formatTonnage(tonnage)} />
-          <Resume label="Durée" valeur={formatDuree(minutes)} />
-          <Resume label="Calories" valeur={`${calories(minutes, profil.poids)} kcal`} />
-          <Resume label="Séries" valeur={`${seriesFaites(log)}/${totalSeries}`} />
+        {/* Progression : un trait par exercice */}
+        <View style={styles.segments}>
+          {seance.exercices.map((_, i) => (
+            <View
+              key={i}
+              style={[styles.segment, exoFini(i) ? styles.segmentFait : i === enCours && styles.segmentEnCours]}
+            />
+          ))}
         </View>
-        {log.terminee && <Text style={styles.terminee}>✅ Séance terminée et enregistrée</Text>}
+        <View style={styles.resume}>
+          <Text style={styles.resumeTexte}>
+            {log.terminee
+              ? 'Séance terminée'
+              : enCours >= 0
+                ? `Exercice ${enCours + 1} sur ${seance.exercices.length}`
+                : 'Toutes les séries sont faites'}
+          </Text>
+          <Text style={styles.resumeTexte}>
+            {seriesFaites(log)}/{totalSeries} séries · {formatTonnage(tonnage)} · {formatDuree(minutes)} ·{' '}
+            {calories(minutes, profil.poids)} kcal
+          </Text>
+        </View>
+        {log.terminee && <Text style={styles.terminee}>Séance terminée et enregistrée</Text>}
         {decharge && (
           <Card style={styles.decharge}>
-            <Text style={styles.dechargeTitre}>🔋 Semaine de décharge</Text>
+            <Text style={styles.dechargeTitre}>Semaine de décharge</Text>
             <Text style={styles.objectif}>
               Allège tes charges d’environ 15 % et reste loin de l’échec (2 à 4 reps en réserve). Les charges
               conseillées sont indiquées sous chaque exercice. Cette semaine ne compte pas dans ta progression de force.
@@ -195,8 +232,28 @@ export default function SeanceScreen() {
         {seance.exercices.map((ex, i) => {
           const fiche = ficheExercice(ex.nom);
           const vignette = fiche ? imagesExercice(fiche)[1] : undefined;
+          const series = log.series[i] ?? [];
+          // Exercice terminé : une ligne repliée, touche-la pour la rouvrir.
+          if (exoFini(i) && !ouverts.includes(i)) {
+            return (
+              <Pressable key={`${ex.nom}-${i}`} onPress={() => setOuverts([...ouverts, i])} style={styles.replie}>
+                <View style={styles.bulleFaite}>
+                  <Ionicons name="checkmark" size={18} color="#141210" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.nomReplie}>{ex.nom}</Text>
+                  <Text style={styles.objectif}>
+                    {series.length} séries · {formatTonnage(tonnageSeance({ ...seance, exercices: [ex] }, { ...log, series: { 0: series } }, profil.poids))}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-down" size={16} color="#5E6168" />
+              </Pressable>
+            );
+          }
+          const derniere: number | null = derniereCharge(programme, logs, ex.nom, cle);
+          const serieActive = i === enCours ? series.findIndex((x) => !x.fait) : -1;
           return (
-            <Card key={`${ex.nom}-${i}`}>
+            <Card key={`${ex.nom}-${i}`} style={i === enCours ? styles.carteEnCours : undefined}>
               <Link href={{ pathname: '/exercice/[nom]', params: { nom: ex.nom } }} asChild>
                 <Pressable style={styles.entete}>
                   {vignette ? (
@@ -221,26 +278,32 @@ export default function SeanceScreen() {
                 </Pressable>
               )}
               {decharge && conseilDecharge(ex.nom) && (
-                <Text style={styles.conseil}>🔋 {conseilDecharge(ex.nom)}</Text>
+                <Text style={styles.conseil}>{conseilDecharge(ex.nom)}</Text>
               )}
-              {ex.conseil ? <Text style={styles.conseil}>💡 {ex.conseil}</Text> : null}
+              {ex.conseil ? <Text style={styles.conseil}>{ex.conseil}</Text> : null}
+              {derniere != null && !decharge && (
+                <Text style={styles.conseil}>Dernière fois : {derniere.toLocaleString('fr-FR')} kg</Text>
+              )}
 
-              <View style={styles.enteteSeries}>
-                <Text style={[styles.colonne, { width: 44 }]}>Série</Text>
-                <Text style={[styles.colonne, { flex: 1 }]}>{fiche?.poidsDuCorps ? 'Lest (kg)' : 'Charge (kg)'}</Text>
-                <Text style={[styles.colonne, { flex: 1 }]}>Reps</Text>
-                <View style={{ width: 44 }} />
-              </View>
-              {(log.series[i] ?? []).map((serie, j) => (
+              <View style={{ gap: 6, marginTop: Spacing.md }}>
+              {series.map((serie, j) => (
                 <LigneSerie
                   key={j}
                   numero={j + 1}
                   serie={serie}
+                  active={j === serieActive}
+                  unite={fiche?.poidsDuCorps ? 'lest' : 'kg'}
                   repsCible={ex.reps}
                   onChange={(modif) => majSerie(i, j, modif)}
                   onValider={() => validerSerie(ex, i, j)}
                 />
               ))}
+              </View>
+              {exoFini(i) && (
+                <Pressable onPress={() => setOuverts(ouverts.filter((k) => k !== i))} style={styles.ajouter}>
+                  <Text style={styles.remplacerTexte}>Replier</Text>
+                </Pressable>
+              )}
               <Pressable onPress={() => ajouterSerie(i)} style={styles.ajouter}>
                 <Text style={styles.ajouterTexte}>+ Ajouter une série</Text>
               </Pressable>
@@ -279,6 +342,7 @@ export default function SeanceScreen() {
         <RestTimer
           finA={repos.finA}
           total={repos.total}
+          ensuite={repos.ensuite}
           onChange={(finA) => setRepos(finA ? { ...repos, finA } : null)}
         />
       )}
@@ -300,12 +364,16 @@ function Resume({ label, valeur }: { label: string; valeur: string }) {
 function LigneSerie({
   numero,
   serie,
+  active,
+  unite,
   repsCible,
   onChange,
   onValider,
 }: {
   numero: number;
   serie: SerieLog;
+  active: boolean;
+  unite: string;
   repsCible: string;
   onChange: (modif: Partial<SerieLog>) => void;
   onValider: () => void;
@@ -318,32 +386,42 @@ function LigneSerie({
   useEffect(() => setReps(serie.reps?.toString() ?? ''), [serie.reps]);
 
   return (
-    <View style={[styles.serie, serie.fait && styles.serieFaite]}>
-      <Text style={[styles.serieNum, { width: 44 }]}>{numero}</Text>
-      <TextInput
-        value={poids}
-        onChangeText={setPoids}
-        onEndEditing={() => onChange({ poids: lireNombre(poids) })}
-        onBlur={() => onChange({ poids: lireNombre(poids) })}
-        keyboardType="decimal-pad"
-        placeholder="—"
-        placeholderTextColor={Colors.textSecondary}
-        style={styles.champ}
-        selectTextOnFocus
-      />
-      <TextInput
-        value={reps}
-        onChangeText={setReps}
-        onEndEditing={() => onChange({ reps: lireNombre(reps) })}
-        onBlur={() => onChange({ reps: lireNombre(reps) })}
-        keyboardType="number-pad"
-        placeholder={repsCible}
-        placeholderTextColor={Colors.textSecondary}
-        style={styles.champ}
-        selectTextOnFocus
-      />
-      <Pressable onPress={onValider} style={[styles.coche, serie.fait && styles.cocheFaite]} hitSlop={6}>
-        <Text style={styles.cocheTexte}>✓</Text>
+    <View style={[styles.serie, serie.fait && styles.serieFaite, active && styles.serieActive]}>
+      <Text style={styles.serieNum}>{numero}</Text>
+      <View style={styles.case}>
+        <TextInput
+          value={poids}
+          onChangeText={setPoids}
+          onEndEditing={() => onChange({ poids: lireNombre(poids) })}
+          onBlur={() => onChange({ poids: lireNombre(poids) })}
+          keyboardType="decimal-pad"
+          placeholder="—"
+          placeholderTextColor={Colors.textSecondary}
+          style={styles.champ}
+          selectTextOnFocus
+        />
+        <Text style={styles.unite}>{unite}</Text>
+      </View>
+      <View style={styles.case}>
+        <TextInput
+          value={reps}
+          onChangeText={setReps}
+          onEndEditing={() => onChange({ reps: lireNombre(reps) })}
+          onBlur={() => onChange({ reps: lireNombre(reps) })}
+          keyboardType="number-pad"
+          placeholder={repsCible}
+          placeholderTextColor={Colors.textSecondary}
+          style={styles.champ}
+          selectTextOnFocus
+        />
+        <Text style={styles.unite}>reps</Text>
+      </View>
+      <Pressable
+        onPress={onValider}
+        accessibilityLabel={serie.fait ? `Annuler la série ${numero}` : `Valider la série ${numero}`}
+        style={[styles.coche, active && styles.cocheActive, serie.fait && styles.cocheFaite]}
+        hitSlop={6}>
+        <Ionicons name="checkmark" size={18} color={serie.fait ? '#141210' : active ? Colors.accent : '#5E6168'} />
       </Pressable>
     </View>
   );
@@ -351,7 +429,25 @@ function LigneSerie({
 
 const styles = StyleSheet.create({
   page: { padding: Spacing.md, paddingBottom: Spacing.xl },
-  resume: { flexDirection: 'row', gap: Spacing.sm, marginVertical: Spacing.md },
+  segments: { flexDirection: 'row', gap: 4, marginTop: Spacing.md },
+  segment: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },
+  segmentFait: { backgroundColor: Colors.accent },
+  segmentEnCours: { backgroundColor: Colors.accent + '73' },
+  resume: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.sm, marginTop: Spacing.sm, marginBottom: Spacing.md },
+  resumeTexte: { color: Colors.textSecondary, fontSize: 12, flexShrink: 1 },
+  replie: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.03)',
+    marginBottom: Spacing.sm,
+  },
+  bulleFaite: { width: 36, height: 36, borderRadius: 18, backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center' },
+  nomReplie: { color: Colors.text, fontSize: 15 },
+  carteEnCours: { borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.05)' },
   resumeCase: {
     flex: 1,
     backgroundColor: Colors.card,
@@ -373,31 +469,35 @@ const styles = StyleSheet.create({
   conseil: { color: Colors.textSecondary, fontSize: 13, marginTop: Spacing.sm, lineHeight: 19 },
   enteteSeries: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md, marginBottom: 4 },
   colonne: { color: Colors.textSecondary, fontSize: 11, fontWeight: '500', textTransform: 'uppercase', textAlign: 'center' },
-  serie: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'center', paddingVertical: 4, borderRadius: Radius.sm },
-  serieFaite: { backgroundColor: '#13261C' },
-  serieNum: { color: Colors.textSecondary, fontWeight: '600', textAlign: 'center' },
-  champ: {
+  serie: { flexDirection: 'row', gap: 10, alignItems: 'center', padding: 6, borderRadius: 18, borderWidth: 1, borderColor: 'transparent' },
+  serieFaite: { backgroundColor: Colors.accent + '1A' },
+  serieActive: { backgroundColor: 'rgba(255,255,255,0.05)', borderColor: Colors.accent + '55' },
+  serieNum: { color: Colors.textSecondary, width: 18, textAlign: 'center', fontSize: 13 },
+  case: {
     flex: 1,
     flexBasis: 0,
     minWidth: 0, // sinon le champ déborde sur le web
-    backgroundColor: Colors.cardActive,
-    color: Colors.text,
-    borderRadius: Radius.sm,
-    paddingVertical: 8,
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '500',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    paddingHorizontal: 8,
   },
+  champ: { flex: 1, minWidth: 0, color: Colors.text, textAlign: 'right', fontSize: 17, paddingVertical: 8 },
+  unite: { color: '#7C7F86', fontSize: 11, marginLeft: 4, flex: 1 },
   coche: {
     width: 44,
-    height: 38,
-    borderRadius: Radius.sm,
-    backgroundColor: Colors.cardActive,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cocheFaite: { backgroundColor: Colors.success },
-  cocheTexte: { color: Colors.text, fontSize: 18, fontWeight: '600' },
+  cocheActive: { borderColor: Colors.accent, borderWidth: 1.5 },
+  cocheFaite: { backgroundColor: Colors.accent, borderColor: Colors.accent },
   ajouter: { alignItems: 'center', paddingTop: Spacing.sm },
   decharge: { borderColor: Colors.success, marginBottom: Spacing.md },
   dechargeTitre: { color: Colors.success, fontWeight: '600', fontSize: 15, marginBottom: 4 },
