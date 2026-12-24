@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { CorpsMuscles } from '@/components/corps-muscles';
 import { Bouton, Card, Halo, SousTitre, Surtitre, Texte, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { iaConfiguree } from '@/lib/ai';
@@ -67,11 +68,16 @@ export default function ProgrammeScreen() {
 
       {prochaine ? (
         <Card style={{ marginTop: Spacing.lg }}>
-          <Text style={styles.petitLabel}>{prochaineEnCours ? 'EN COURS' : 'PROCHAINE SÉANCE'}</Text>
-          <Text style={styles.heroNom}>{prochaine.seance.nom}</Text>
-          <Texte secondaire>
-            Semaine {prochaine.semaine} · Séance {prochaine.seance.jour} · {prochaine.seance.focus}
-          </Texte>
+          <View style={styles.heroHaut}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.petitLabel}>{prochaineEnCours ? 'EN COURS' : 'PROCHAINE SÉANCE'}</Text>
+              <Text style={styles.heroNom}>{prochaine.seance.nom}</Text>
+              <Texte secondaire>
+                Semaine {prochaine.semaine} · Séance {prochaine.seance.jour} · {prochaine.seance.focus}
+              </Texte>
+            </View>
+            <CorpsMuscles exercices={prochaine.seance.exercices} hauteur={118} femme={profil.sexe === 'femme'} />
+          </View>
           <View style={styles.heroStats}>
             <HeroStat valeur={String(prochaine.seance.exercices.length)} label="exercices" />
             <HeroStat valeur={String(nbSeries)} label="séries" />
@@ -133,6 +139,7 @@ export default function ProgrammeScreen() {
                     {seance.focus}
                   </Text>
                 </View>
+                <CorpsMuscles exercices={seance.exercices} hauteur={60} femme={profil.sexe === 'femme'} />
                 <Ionicons name="chevron-forward" size={16} color="#5E6168" />
               </Pressable>
             </Link>
@@ -163,6 +170,7 @@ const styles = StyleSheet.create({
   page: { padding: Spacing.md + 4, paddingBottom: Spacing.xl },
   erreur: { color: Colors.accent, fontSize: 12, marginTop: Spacing.xs },
   petitLabel: { color: Colors.textSecondary, fontSize: 11, letterSpacing: 1.5, marginBottom: Spacing.sm },
+  heroHaut: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   heroNom: { color: Colors.text, fontSize: 24, fontWeight: '500', letterSpacing: -0.3, marginBottom: 4 },
   heroStats: { flexDirection: 'row', gap: Spacing.sm, marginVertical: Spacing.md },
   heroValeur: { color: Colors.text, fontSize: 20, fontWeight: '400' },
