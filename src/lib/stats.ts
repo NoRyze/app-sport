@@ -48,10 +48,20 @@ export const unRM = (charge: number, reps: number) => (reps <= 1 ? charge : char
 export const estDecharge = (semaine: Week | undefined) => semaine?.theme === 'Décharge';
 export const ALLEGEMENT_DECHARGE = 0.85;
 
-// Charge allégée, arrondie à ce qu'on trouve en salle (2,5 kg, ou 1 kg pour les petites charges).
-export function chargeDecharge(charge: number) {
-  const pas = charge >= 20 ? 2.5 : 1;
-  return Math.max(0, Math.round((charge * ALLEGEMENT_DECHARGE) / pas) * pas);
+// Haltères : dans la salle, ils vont de 2 kg en 2 kg.
+export const PAS_HALTERES = 2;
+export const estHalteres = (nomExercice: string) => /haltère/i.test(ficheExercice(nomExercice)?.materiel ?? '');
+
+// Arrondit une charge à ce qu'on trouve en salle : 2 kg pour les haltères,
+// sinon 2,5 kg (ou 1 kg pour les petites charges).
+export function arrondirSalle(nomExercice: string, charge: number) {
+  const pas = estHalteres(nomExercice) ? PAS_HALTERES : charge >= 20 ? 2.5 : 1;
+  return Math.max(0, Math.round(charge / pas) * pas);
+}
+
+// Charge allégée (environ -15 %), arrondie à ce qu'on trouve en salle.
+export function chargeDecharge(charge: number, nomExercice = '') {
+  return arrondirSalle(nomExercice, charge * ALLEGEMENT_DECHARGE);
 }
 
 // Dernière charge utilisée pour un exercice (pour pré-remplir la séance suivante).
@@ -101,6 +111,7 @@ export const estSemaineIntense = (semaine: Week | undefined) => /intensif|force|
 // Cran de progression : +5 kg pour les jambes et le dos (gros muscles),
 // +2,5 kg pour le haut du corps. Plus petit pour les charges légères (haltères).
 export function pasProgression(nomExercice: string, charge: number) {
+  if (estHalteres(nomExercice)) return PAS_HALTERES;
   const fiche = ficheExercice(nomExercice);
   const isolation = /curl|biceps|triceps|élévation|elevation|extension|mollet|crunch/i.test(nomExercice);
   const grosMuscle = !isolation && (fiche?.groupe === 'Jambes' || fiche?.groupe === 'Dos, biceps');
@@ -149,7 +160,7 @@ export function suggererCharge(
   const charge = derniere.charge;
 
   if (estDecharge(semaine)) {
-    const allegee = chargeDecharge(charge);
+    const allegee = chargeDecharge(charge, nomExercice);
     return { charge: allegee, ecart: arrondir(allegee - charge), raison: 'Semaine de décharge : environ 15 % plus léger.' };
   }
 
@@ -167,8 +178,8 @@ export function suggererCharge(
 
   if (toutesAuSommet || (intense && presqueAuSommet)) {
     return {
-      charge: arrondir(charge + pas),
-      ecart: pas,
+      charge: estHalteres(nomExercice) ? arrondirSalle(nomExercice, charge + pas) : arrondir(charge + pas),
+      ecart: estHalteres(nomExercice) ? arrondir(arrondirSalle(nomExercice, charge + pas) - charge) : pas,
       raison: toutesAuSommet
         ? `Tu as fait ${f.max} reps sur toutes les séries : on monte.`
         : 'Semaine intense et tu étais tout près du haut de la fourchette : on monte.',
@@ -410,7 +421,7 @@ export function echauffement(nomExercice: string, chargeTravail: number | null):
   if (isolation || chargeTravail < 20) return [];
   const m = fiche.materiel.toLowerCase();
   const barre = /barre olympique|smith/.test(m);
-  const cran = /haltère/.test(m) ? 1 : 2.5;
+  const cran = /haltère/.test(m) ? PAS_HALTERES : 2.5;
   const arrondir = (kg: number) => Math.max(barre ? 20 : cran, Math.round(kg / cran) * cran);
   // Charge moyenne (20 à 40 kg) : 2 séries suffisent ; plus lourd : 3 séries.
   const paliers = chargeTravail < 40 ? [{ p: 50, r: 8 }, { p: 75, r: 4 }] : [{ p: 50, r: 8 }, { p: 70, r: 5 }, { p: 85, r: 3 }];
