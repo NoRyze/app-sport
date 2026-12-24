@@ -44,6 +44,7 @@ type AppState = {
   logsCF: Record<string, SeanceCFLog>;
   genererCF: () => Promise<void>;
   majLogCF: (cle: string, modif: (log: SeanceCFLog) => SeanceCFLog) => Promise<void>;
+  recharger: () => Promise<void>;
 };
 
 const AppContext = createContext<AppState | null>(null);
@@ -71,18 +72,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
   const [erreurIa, setErreurIa] = useState<string>();
 
-  // Au démarrage : on recharge ce qui a été sauvegardé.
+  // Recharge ce qui est sauvegardé sur le téléphone (au démarrage et après une restauration).
+  async function recharger() {
+    const [p, prog, m, cf] = await Promise.all([loadProfile(), loadProgram(), loadMesures(), loadProgrammeCF()]);
+    setProfil(p);
+    setProgramme(prog);
+    setMesures(m);
+    setProgrammeCF(cf);
+    setLogs(prog ? await loadLogs(prog.id) : {});
+    setLogsCF(cf ? await loadLogsCF(cf.id) : {});
+    setErreurIa(undefined);
+    setPret(true);
+  }
+
   useEffect(() => {
-    (async () => {
-      const [p, prog, m, cf] = await Promise.all([loadProfile(), loadProgram(), loadMesures(), loadProgrammeCF()]);
-      setProfil(p);
-      setProgramme(prog);
-      setMesures(m);
-      setProgrammeCF(cf);
-      if (prog) setLogs(await loadLogs(prog.id));
-      if (cf) setLogsCF(await loadLogsCF(cf.id));
-      setPret(true);
-    })();
+    recharger();
   }, []);
 
   async function majProfil(nouveau: Profile) {
@@ -207,6 +211,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         logsCF,
         genererCF,
         majLogCF,
+        recharger,
       }}>
       {children}
     </AppContext.Provider>
