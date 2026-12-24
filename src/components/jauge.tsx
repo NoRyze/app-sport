@@ -1,7 +1,7 @@
 // Éléments visuels du Bilan : jauge en arc, bande des jours, petites cartes de stats.
 import type { ComponentProps, ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { useTheme } from '@/components/ui';
@@ -48,24 +48,67 @@ export function Jauge({ valeur, taille = 200, children }: { valeur: number; tail
   );
 }
 
-// Les 7 jours de la semaine en cours ; un point sous les jours entraînés.
-export function BandeJours({ lundi, actifs }: { lundi: Date; actifs: boolean[] }) {
+// Les 7 jours d'une semaine ; un point sous les jours entraînés.
+// Avec onChoisir, on peut toucher un jour passé pour voir son détail,
+// et changer de semaine avec les flèches.
+export function BandeJours({
+  lundi,
+  actifs,
+  choisi,
+  onChoisir,
+  onSemaine,
+}: {
+  lundi: Date;
+  actifs: boolean[];
+  choisi?: number | null;
+  onChoisir?: (jour: number | null) => void;
+  onSemaine?: (decalage: -1 | 1) => void;
+}) {
   const t = useTheme();
-  const aujourdhui = new Date().toDateString();
+  const maintenant = new Date();
+  const aujourdhui = maintenant.toDateString();
+  const fin = new Date(lundi);
+  fin.setDate(lundi.getDate() + 6);
+  const semaineCourante = maintenant >= lundi && maintenant.getTime() < fin.getTime() + 864e5;
+  const mois = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   return (
-    <View style={styles.jours}>
-      {JOURS.map((nom, i) => {
-        const d = new Date(lundi);
-        d.setDate(lundi.getDate() + i);
-        const estAujourdhui = d.toDateString() === aujourdhui;
-        return (
-          <View key={nom} style={[styles.jour, estAujourdhui && { borderColor: t.accent + '66', backgroundColor: 'rgba(255,255,255,0.03)' }]}>
-            <Text style={[styles.jourNom, estAujourdhui && { color: Colors.text }]}>{nom}</Text>
-            <Text style={[styles.jourNum, estAujourdhui && { color: Colors.text }]}>{d.getDate()}</Text>
-            <View style={[styles.point, actifs[i] && { backgroundColor: t.accent }]} />
-          </View>
-        );
-      })}
+    <View style={{ marginVertical: Spacing.md }}>
+      {onSemaine && (
+        <View style={styles.semaine}>
+          <Pressable onPress={() => onSemaine(-1)} hitSlop={10} style={styles.fleche}>
+            <Ionicons name="chevron-back" size={18} color={Colors.text} />
+          </Pressable>
+          <Text style={styles.semaineTexte}>{semaineCourante ? 'Cette semaine' : `${mois(lundi)} – ${mois(fin)}`}</Text>
+          <Pressable onPress={() => onSemaine(1)} hitSlop={10} style={[styles.fleche, semaineCourante && { opacity: 0.25 }]} disabled={semaineCourante}>
+            <Ionicons name="chevron-forward" size={18} color={Colors.text} />
+          </Pressable>
+        </View>
+      )}
+      <View style={styles.jours}>
+        {JOURS.map((nom, i) => {
+          const d = new Date(lundi);
+          d.setDate(lundi.getDate() + i);
+          const estAujourdhui = d.toDateString() === aujourdhui;
+          const futur = d > maintenant && !estAujourdhui;
+          const estChoisi = choisi === i;
+          return (
+            <Pressable
+              key={nom}
+              disabled={!onChoisir || futur}
+              onPress={() => onChoisir?.(estChoisi ? null : i)}
+              style={[
+                styles.jour,
+                estAujourdhui && { borderColor: t.accent + '66', backgroundColor: 'rgba(255,255,255,0.03)' },
+                estChoisi && { borderColor: t.accent, backgroundColor: t.accent + '22' },
+                futur && { opacity: 0.4 },
+              ]}>
+              <Text style={[styles.jourNom, (estAujourdhui || estChoisi) && { color: Colors.text }]}>{nom}</Text>
+              <Text style={[styles.jourNum, (estAujourdhui || estChoisi) && { color: Colors.text }]}>{d.getDate()}</Text>
+              <View style={[styles.point, actifs[i] && { backgroundColor: t.accent }]} />
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -99,7 +142,10 @@ export function CarteStat({
 
 const styles = StyleSheet.create({
   centre: { alignItems: 'center', justifyContent: 'center' },
-  jours: { flexDirection: 'row', justifyContent: 'space-between', marginVertical: Spacing.md },
+  jours: { flexDirection: 'row', justifyContent: 'space-between' },
+  semaine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing.sm },
+  semaineTexte: { color: Colors.text, fontSize: 14, fontWeight: '600' },
+  fleche: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
   jour: {
     width: 42,
     alignItems: 'center',

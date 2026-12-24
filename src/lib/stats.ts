@@ -312,3 +312,42 @@ export function semaineMuscu(programme: Program, logs: Record<string, SeanceLog>
   }
   return { lundi, jours, seances, tonnage, minutes };
 }
+
+// Séances de musculation faites un jour donné (date du calendrier), avec leurs stats.
+export function seancesDuJour(programme: Program, logs: Record<string, SeanceLog>, poidsCorps: number, jour: Date) {
+  const debut = new Date(jour);
+  debut.setHours(0, 0, 0, 0);
+  const resultat = [];
+  for (const semaine of programme.semaines) {
+    for (const seance of semaine.sessions) {
+      const log = logs[cleSeance(semaine.numero, seance.jour)];
+      if (!log?.debut || seriesFaites(log) === 0) continue;
+      const ecart = Date.parse(log.debut) - debut.getTime();
+      if (ecart < 0 || ecart >= 864e5) continue;
+      // Séance pas terminée : on s'arrête à la dernière série validée, pas à maintenant.
+      const minutes = dureeMinutes(log, log.derniereActivite ? Date.parse(log.derniereActivite) : undefined);
+      const exercices = seance.exercices
+        .map((ex, i) => {
+          const faites = (log.series[i] ?? []).filter((s) => s.fait);
+          if (!faites.length) return null;
+          // Meilleure série = la plus lourde (puis le plus de reps).
+          const meilleure = [...faites].sort((a, b) => (b.poids ?? 0) - (a.poids ?? 0) || (b.reps ?? 0) - (a.reps ?? 0))[0];
+          return { nom: ex.nom, series: faites.length, meilleure };
+        })
+        .filter((e) => e != null);
+      resultat.push({
+        semaine: semaine.numero,
+        jour: seance.jour,
+        nom: seance.nom,
+        decharge: estDecharge(semaine),
+        terminee: log.terminee,
+        tonnage: tonnageSeance(seance, log, poidsCorps),
+        minutes,
+        calories: calories(minutes, poidsCorps),
+        series: seriesFaites(log),
+        exercices,
+      });
+    }
+  }
+  return resultat;
+}
