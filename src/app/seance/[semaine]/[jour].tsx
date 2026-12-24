@@ -52,7 +52,7 @@ export default function SeanceScreen() {
   const semaine = Number(params.semaine);
   const jour = Number(params.jour);
   const cle = cleSeance(semaine, jour);
-  const { programme, logs, majLog, effacerLog, profil, remplacerExercice } = useApp();
+  const { programme, logs, majLog, effacerLog, profil, remplacerExercice, renommerExercice } = useApp();
   const semaineProg = programme?.semaines.find((s) => s.numero === semaine);
   const seance = semaineProg?.sessions.find((s) => s.jour === jour);
   const decharge = estDecharge(semaineProg);
@@ -216,13 +216,20 @@ export default function SeanceScreen() {
     if (aRemplacer === null) return;
     const index = aRemplacer;
     setARemplacer(null);
-    if (semainesSuivantes(seance!.exercices[index].nom) === 0) remplacerExercice(semaine, jour, index, nom, false);
+    const ancien = seance!.exercices[index].nom;
+    if (semainesSuivantes(ancien) === 0 && !recordsExercices(programme!, logs).has(ancien))
+      remplacerExercice(semaine, jour, index, nom, false);
     else setRemplacement({ index, nom });
   }
 
   function confirmerRemplacement(partout: boolean) {
     if (!remplacement) return;
     remplacerExercice(semaine, jour, remplacement.index, remplacement.nom, partout);
+    setRemplacement(null);
+  }
+  function garderStats() {
+    if (!remplacement) return;
+    renommerExercice(seance!.exercices[remplacement.index].nom, remplacement.nom);
     setRemplacement(null);
   }
 
@@ -413,11 +420,26 @@ export default function SeanceScreen() {
         <View style={styles.voile}>
           <View style={styles.fenetre}>
             <Text style={styles.nom}>Remplacer par {remplacement?.nom} ?</Text>
-            <Text style={[styles.objectif, { marginBottom: Spacing.md }]}>
-              {remplacement &&
-                `${seance.exercices[remplacement.index]?.nom} revient dans la séance « ${seance.nom} » des semaines suivantes.`}
-            </Text>
-            <Bouton titre="Pour toutes les semaines" onPress={() => confirmerRemplacement(true)} />
+            {remplacement && recordsExercices(programme, logs).has(seance.exercices[remplacement.index]?.nom) && (
+              <>
+                <Text style={[styles.objectif, { marginBottom: Spacing.sm }]}>
+                  Tu fais déjà {remplacement.nom} depuis le début ? Choisis « Je l’ai toujours fait comme ça » : l’exercice
+                  change de nom partout et tes séries, records et charges suggérées sont gardés.
+                </Text>
+                <Bouton titre="Je l’ai toujours fait comme ça" onPress={garderStats} />
+                <Text style={[styles.objectif, { marginVertical: Spacing.sm }]}>
+                  Sinon, c’est un nouvel exercice : il démarre sans historique.
+                </Text>
+              </>
+            )}
+            {remplacement && semainesSuivantes(seance.exercices[remplacement.index]?.nom) > 0 && (
+              <>
+                <Text style={[styles.objectif, { marginBottom: Spacing.md }]}>
+                  {`${seance.exercices[remplacement.index]?.nom} revient dans la séance « ${seance.nom} » des semaines suivantes.`}
+                </Text>
+                <Bouton titre="Pour toutes les semaines" variante="contour" onPress={() => confirmerRemplacement(true)} />
+              </>
+            )}
             <Bouton titre="Seulement cette séance" variante="contour" onPress={() => confirmerRemplacement(false)} />
             <Pressable onPress={() => setRemplacement(null)} style={styles.ajouter}>
               <Text style={styles.ajouterTexte}>Annuler</Text>

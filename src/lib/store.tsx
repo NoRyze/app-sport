@@ -36,6 +36,7 @@ type AppState = {
   // modif reçoit la dernière version de la séance (ou `initial` si elle n'existe pas encore)
   majLog: (cle: string, initial: SeanceLog, modif: (log: SeanceLog) => SeanceLog) => Promise<void>;
   effacerLog: (cle: string) => Promise<void>;
+  renommerExercice: (ancienNom: string, nouveauNom: string) => Promise<void>;
   // Remplace un exercice d'une séance ; partout = aussi dans la même séance des semaines suivantes
   remplacerExercice: (semaine: number, jour: number, index: number, nouveauNom: string, partout: boolean) => Promise<void>;
   ajouterMesure: (mesure: Mesure) => Promise<void>;
@@ -132,6 +133,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await saveLogs(programme.id, reste);
   }
 
+  // « Je l'ai toujours fait comme ça » : l'exercice change de nom dans tout le
+  // programme, séances passées comprises. Les séries notées ne bougent pas
+  // (elles sont rangées par position dans la séance), donc tes stats, records
+  // et charges suggérées suivent le nouveau nom.
+  async function renommerExercice(ancienNom: string, nouveauNom: string) {
+    if (!programme || ancienNom === nouveauNom) return;
+    const nouveau: Program = {
+      ...programme,
+      semaines: programme.semaines.map((w) => ({
+        ...w,
+        sessions: w.sessions.map((s) => ({
+          ...s,
+          exercices: s.exercices.map((e) => (e.nom === ancienNom ? { ...e, nom: nouveauNom, conseil: undefined } : e)),
+        })),
+      })),
+    };
+    setProgramme(nouveau);
+    await saveProgram(nouveau);
+  }
+
   async function remplacerExercice(semaine: number, jour: number, index: number, nouveauNom: string, partout: boolean) {
     if (!programme) return;
     const ancien = programme.semaines.find((s) => s.numero === semaine)?.sessions.find((s) => s.jour === jour)?.exercices[index];
@@ -214,6 +235,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         enregistrerProgramme,
         majLog,
         effacerLog,
+        renommerExercice,
         remplacerExercice,
         ajouterMesure,
         supprimerMesure,
