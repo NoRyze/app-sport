@@ -44,17 +44,21 @@ let html = fs.readFileSync(indexPath, 'utf8');
 if (!html.includes('manifest.webmanifest')) {
   html = html
     .replace('<html lang="en">', '<html lang="fr">')
+    // viewport-fit=cover : la page occupe tout l'écran de l'iPhone (encoche et barre du bas comprises).
+    // Les marges de sécurité (env(safe-area-inset-*)) sont ensuite appliquées par l'app,
+    // pour que le titre ne passe pas sous l'encoche ni la barre d'onglets sous la barre d'accueil.
+    .replace(/<meta name="viewport"[^>]*>/, '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />')
     .replace(
       '</head>',
       [
         `<link rel="manifest" href="${base}manifest.webmanifest" />`,
         `<link rel="apple-touch-icon" href="${base}icons/icon-180.png" />`,
-        '<meta name="theme-color" content="#0E0F12" />',
+        '<meta name="theme-color" content="#0B0B0C" />',
         '<meta name="apple-mobile-web-app-capable" content="yes" />',
         '<meta name="mobile-web-app-capable" content="yes" />',
-        '<meta name="apple-mobile-web-app-status-bar-style" content="black" />',
+        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
         `<meta name="apple-mobile-web-app-title" content="${appJson.name}" />`,
-        '<style>body{background:#0E0F12}</style>',
+        '<style>html,body{background:#0B0B0C}</style>',
         '</head>',
       ].join('\n    '),
     )
@@ -79,8 +83,8 @@ fs.writeFileSync(
       scope: base,
       display: 'standalone',
       orientation: 'portrait',
-      background_color: '#0E0F12',
-      theme_color: '#0E0F12',
+      background_color: '#0B0B0C',
+      theme_color: '#0B0B0C',
       icons: [
         { src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png' },
         { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
