@@ -36,7 +36,12 @@ const fichiers = lister(dist)
 const exercices = fs.readFileSync(path.join(racine, 'src/lib/exercices.ts'), 'utf8');
 const imageBase = exercices.match(/IMG_BASE = '([^']+)'/)[1];
 const ids = [...new Set([...exercices.matchAll(/image: '([^']+)'/g)].map((m) => m[1]))];
-const images = ids.flatMap((id) => [`${imageBase}/${id}/0.jpg`, `${imageBase}/${id}/1.jpg`]);
+const photos = ids.flatMap((id) => [`${imageBase}/${id}/0.jpg`, `${imageBase}/${id}/1.jpg`]);
+// Animations 3D (lues dans src/lib/animations.ts) : GIF + vignette de chaque exercice.
+const animations = fs.readFileSync(path.join(racine, 'src/lib/animations.ts'), 'utf8');
+const animBase = animations.match(/ANIM_BASE = '([^']+)'/)[1];
+const animIds = [...animations.matchAll(/^  '[^']+': '([^']+)',/gm)].map((m) => m[1]);
+const images = [...photos, ...animIds.flatMap((id) => [`${animBase}/videos/${id}.gif`, `${animBase}/images/${id}.jpg`])];
 
 // --- 1. index.html ---
 const indexPath = path.join(dist, 'index.html');

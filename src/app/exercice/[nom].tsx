@@ -9,11 +9,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card, Halo, SousTitre, Surtitre, Texte, Titre, useTheme } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
+import { CREDIT_ANIMATIONS, animationExercice } from '@/lib/animations';
 import { conseilsExercice } from '@/lib/conseils';
 import { ficheExercice, imagesExercice } from '@/lib/exercices';
 
 // Les deux photos alternent toutes les 1,2 s, en fondu : ça donne l'effet du mouvement.
-function Animation({ images }: { images: string[] }) {
+function Animation({ images, compacte }: { images: string[]; compacte?: boolean }) {
   const t = useTheme();
   const [etape, setEtape] = useState(0);
   const [pause, setPause] = useState(false);
@@ -26,6 +27,7 @@ function Animation({ images }: { images: string[] }) {
 
   return (
     <View style={{ gap: Spacing.sm }}>
+      {!compacte && (
       <Pressable
         onPress={() => setPause(!pause)}
         accessibilityLabel={pause ? 'Relancer l’animation' : 'Mettre l’animation en pause'}
@@ -49,6 +51,7 @@ function Animation({ images }: { images: string[] }) {
           ))}
         </View>
       </Pressable>
+      )}
       {/* Les deux positions, à toucher pour les voir en grand */}
       <View style={styles.miniatures}>
         {images.map((uri, i) => (
@@ -101,6 +104,7 @@ export default function ExerciceScreen() {
   const { nom } = useLocalSearchParams<{ nom: string }>();
   const fiche = ficheExercice(nom);
   const images = fiche ? imagesExercice(fiche) : [];
+  const animation = animationExercice(nom);
   const conseils = fiche ? conseilsExercice(nom, fiche) : null;
   const muscles = fiche ? fiche.muscles.split(',').map((m) => m.trim()).filter(Boolean).map((m) => m[0].toUpperCase() + m.slice(1)) : [];
 
@@ -111,7 +115,31 @@ export default function ExerciceScreen() {
       {fiche && <Surtitre>{fiche.materiel}</Surtitre>}
       <Titre>{nom}</Titre>
 
-      {images.length > 0 && <Animation images={images} />}
+      {animation ? (
+        <View style={{ gap: Spacing.sm }}>
+          {/* Animation 3D : muscles travaillés en rouge */}
+          <View style={styles.anim3d}>
+            <Image
+              source={{ uri: animation.gif }}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+              accessibilityLabel={`Animation du mouvement : ${nom}`}
+            />
+            <View style={styles.legendeMuscle}>
+              <View style={styles.pointRouge} />
+              <Text style={styles.legendeMuscleTexte}>Muscles travaillés</Text>
+            </View>
+          </View>
+          {images.length > 0 && (
+            <>
+              <Text style={styles.sousLabel}>EN PHOTO</Text>
+              <Animation images={images} compacte />
+            </>
+          )}
+        </View>
+      ) : (
+        images.length > 0 && <Animation images={images} />
+      )}
 
       {fiche && conseils ? (
         <>
@@ -149,7 +177,8 @@ export default function ExerciceScreen() {
           <Text style={styles.credit}>
             En cas de douleur, arrête l’exercice et demande conseil à un coach ou un professionnel de santé.
           </Text>
-          {images.length > 0 && <Text style={styles.credit}>Images : Free Exercise DB (domaine public)</Text>}
+          {animation && <Text style={styles.credit}>Animation : {CREDIT_ANIMATIONS}</Text>}
+          {images.length > 0 && <Text style={styles.credit}>Photos : Free Exercise DB (domaine public)</Text>}
         </>
       ) : (
         <Texte secondaire>Pas encore de fiche pour cet exercice.</Texte>
@@ -168,6 +197,29 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.cardActive,
     marginTop: Spacing.md,
   },
+  anim3d: {
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    marginTop: Spacing.md,
+  },
+  legendeMuscle: {
+    position: 'absolute',
+    left: 12,
+    bottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(11,11,12,0.75)',
+  },
+  pointRouge: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D9433B' },
+  legendeMuscleTexte: { color: Colors.text, fontSize: 11 },
+  sousLabel: { color: Colors.textSecondary, fontSize: 11, letterSpacing: 1.5, marginTop: Spacing.sm },
   badge: {
     position: 'absolute',
     left: 12,

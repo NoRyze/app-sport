@@ -13,6 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Bouton, Card, Halo, Surtitre, Texte, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { animationExercice } from '@/lib/animations';
 import { ficheExercice, imagesExercice } from '@/lib/exercices';
 import { calories, dureeMinutes, estDecharge, formatDuree, formatTonnage, seriesFaites, suggererCharge, tonnageSeance } from '@/lib/stats';
 import { useApp } from '@/lib/store';
@@ -223,7 +224,7 @@ export default function SeanceScreen() {
 
         {seance.exercices.map((ex, i) => {
           const fiche = ficheExercice(ex.nom);
-          const vignette = fiche ? imagesExercice(fiche)[1] : undefined;
+          const vignette = animationExercice(ex.nom)?.vignette ?? (fiche ? imagesExercice(fiche)[1] : undefined);
           const series = log.series[i] ?? [];
           // Exercice terminé : une ligne repliée, touche-la pour la rouvrir.
           if (exoFini(i) && !ouverts.includes(i)) {
@@ -467,7 +468,7 @@ const styles = StyleSheet.create({
   resumeLabel: { color: Colors.textSecondary, fontSize: 10, marginTop: 2, textTransform: 'uppercase', fontWeight: '600' },
   terminee: { color: Colors.success, fontWeight: '500', marginBottom: Spacing.md },
   entete: { flexDirection: 'row', gap: Spacing.md, alignItems: 'center' },
-  vignette: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: Colors.cardActive },
+  vignette: { width: 64, height: 64, borderRadius: Radius.sm, backgroundColor: '#FFFFFF' },
   vignetteVide: { alignItems: 'center', justifyContent: 'center' },
   nom: { color: Colors.text, fontSize: 17, fontWeight: '500' },
   objectif: { color: Colors.textSecondary, fontSize: 13, marginTop: 2 },
