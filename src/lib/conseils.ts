@@ -67,6 +67,22 @@ const FAMILLES: Famille[] = [
     },
   },
   {
+    motif: /fente|split squat|step-up|walking lunge/i,
+    conseils: {
+      engager: [
+        'Fessiers et quadriceps de la jambe avant : c’est elle qui fait le travail.',
+        'Gainage abdominal pour garder le buste droit et stable.',
+      ],
+      securite: [
+        'Genou avant dans l’axe du pied, sans rentrer vers l’intérieur.',
+        'Grand pas : le genou avant ne doit pas partir loin devant les orteils.',
+        'Descends avec contrôle, le genou arrière frôle le sol sans le taper.',
+      ],
+      erreurs: ['Pousser avec la jambe arrière.', 'Pieds sur une même ligne, ce qui fait perdre l’équilibre.'],
+      respiration: 'Inspire en descendant, souffle en remontant.',
+    },
+  },
+  {
     motif: /squat|presse à cuisses|thruster|wall ball|pistol/i,
     conseils: {
       engager: [
@@ -81,22 +97,6 @@ const FAMILLES: Famille[] = [
       ],
       erreurs: ['Genoux qui se rapprochent en remontant.', 'Se pencher trop en avant et remonter avec le dos.'],
       respiration: 'Inspire et bloque avant de descendre, souffle en fin de montée.',
-    },
-  },
-  {
-    motif: /fente|split squat|step-up|walking lunge/i,
-    conseils: {
-      engager: [
-        'Fessiers et quadriceps de la jambe avant : c’est elle qui fait le travail.',
-        'Gainage abdominal pour garder le buste droit et stable.',
-      ],
-      securite: [
-        'Genou avant dans l’axe du pied, sans rentrer vers l’intérieur.',
-        'Grand pas : le genou avant ne doit pas partir loin devant les orteils.',
-        'Descends avec contrôle, le genou arrière frôle le sol sans le taper.',
-      ],
-      erreurs: ['Pousser avec la jambe arrière.', 'Pieds sur une même ligne, ce qui fait perdre l’équilibre.'],
-      respiration: 'Inspire en descendant, souffle en remontant.',
     },
   },
   {
@@ -265,7 +265,7 @@ const FAMILLES: Famille[] = [
 ];
 
 const PAR_GROUPE: Record<Groupe, Conseils> = {
-  Jambes: FAMILLES[3].conseils,
+  Jambes: FAMILLES[4].conseils,
   'Pectoraux, épaules, triceps': FAMILLES[10].conseils,
   'Dos, biceps': FAMILLES[12].conseils,
   'Abdos, gainage': FAMILLES[16].conseils,
