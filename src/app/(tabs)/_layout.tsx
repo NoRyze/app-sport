@@ -1,52 +1,61 @@
 // Barre d'onglets en bas de l'écran.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Themes } from '@/constants/theme';
 
 export default function TabsLayout() {
+  // Pas de barre de titre : chaque écran affiche son propre titre, sous la barre d'état.
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: Colors.background, paddingTop: insets.top },
         tabBarActiveTintColor: Colors.accent,
         tabBarInactiveTintColor: Colors.textSecondary,
-        tabBarStyle: { backgroundColor: Colors.card, borderTopColor: Colors.border },
+        tabBarStyle: { backgroundColor: Colors.background, borderTopColor: Colors.border },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '500' },
         headerStyle: { backgroundColor: Colors.background },
+        headerShadowVisible: false,
+        headerTitleStyle: { fontWeight: '500' },
         headerTintColor: Colors.text,
       }}>
       <Tabs.Screen
         name="index"
         options={{
           title: 'Muscu',
-          tabBarIcon: ({ color, size }) => <Ionicons name="barbell" color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="barbell-outline" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="crossfit"
         options={{
           title: 'CrossFit',
-          tabBarIcon: ({ color, size }) => <Ionicons name="flame" color={color} size={size} />,
+          tabBarActiveTintColor: Themes.crossfit.accent,
+          tabBarIcon: ({ color, size }) => <Ionicons name="flash-outline" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="corps"
         options={{
           title: 'Corps',
-          tabBarIcon: ({ color, size }) => <Ionicons name="body" color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="body-outline" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="bilan"
         options={{
           title: 'Bilan',
-          tabBarIcon: ({ color, size }) => <Ionicons name="stats-chart" color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="stats-chart-outline" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
         name="profil"
         options={{
           title: 'Profil',
-          tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color} size={size} />,
+          tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={color} size={size} />,
         }}
       />
     </Tabs>

@@ -1,12 +1,15 @@
 // Onglet Bilan : où tu en es sur le programme (régularité, charges, corps).
 // Il devient le "bilan final" quand la dernière semaine est faite.
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Barres } from '@/components/barres';
-import { Card, SousTitre, Texte, Titre } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
-import { caloriesCF, recordsCF } from '@/lib/crossfit';
-import { calculerBilan, formatDuree, formatTonnage } from '@/lib/stats';
+import { BandeJours, CarteStat, Jauge } from '@/components/jauge';
+import { Card, Categorie, Halo, SousTitre, Surtitre, Texte, Titre } from '@/components/ui';
+import { Colors, Radius, Spacing, Themes } from '@/constants/theme';
+import { caloriesCF, cleSeanceCF, recordsCF } from '@/lib/crossfit';
+import { calculerBilan, debutSemaine, formatDuree, formatTonnage, jourDansSemaine, semaineMuscu } from '@/lib/stats';
 import { useApp } from '@/lib/store';
 import { MENSURATIONS, cleSeance, type Mensuration, type Objectif } from '@/lib/types';
 
@@ -21,16 +24,53 @@ function sensPositif(cle: Mensuration, objectif: Objectif): 1 | -1 {
   return 1;
 }
 
-export default function BilanScreen() {
-  const { programme, logs, mesures, profil, programmeCF } = useApp();
+type Vue = 'muscu' | 'crossfit';
 
-  if (!programme) {
+export default function BilanScreen() {
+  const { programme, programmeCF } = useApp();
+  const [choix, setChoix] = useState<Vue>('muscu');
+  const vue: Vue = !programme ? 'crossfit' : !programmeCF ? 'muscu' : choix;
+
+  if (!programme && !programmeCF) {
     return (
       <ScrollView contentContainerStyle={styles.page}>
-        {programmeCF ? <BilanCrossfit /> : <Texte secondaire>Génère un programme pour voir ton bilan.</Texte>}
+        <Halo />
+        <Titre>Bilan</Titre>
+        <Texte secondaire>Génère un programme pour voir ton bilan.</Texte>
       </ScrollView>
     );
   }
+
+  return (
+    <Categorie theme={vue}>
+      <ScrollView contentContainerStyle={styles.page}>
+        <Halo />
+        <Titre>Bilan</Titre>
+        {programme && programmeCF && (
+          <View style={styles.onglets}>
+            {(['muscu', 'crossfit'] as Vue[]).map((v) => {
+              const actif = v === vue;
+              const t = Themes[v];
+              return (
+                <Pressable
+                  key={v}
+                  onPress={() => setChoix(v)}
+                  style={[styles.onglet, actif && { backgroundColor: t.bouton, borderColor: t.bouton }]}>
+                  <Text style={[styles.ongletTexte, actif && { color: t.boutonTexte }]}>{t.nom}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+        {vue === 'muscu' ? <BilanMuscu /> : <BilanCrossfit />}
+      </ScrollView>
+    </Categorie>
+  );
+}
+
+function BilanMuscu() {
+  const { programme, logs, mesures, profil } = useApp();
+  if (!programme) return null;
 
   const bilan = calculerBilan(programme, logs, profil.poids);
   const derniereSemaine = programme.semaines[programme.semaines.length - 1];
@@ -66,10 +106,60 @@ export default function BilanScreen() {
   if (poids && poids.fin !== poids.debut) phrases.push(`Poids : ${poids.fin > poids.debut ? '+' : ''}${fmt(poids.fin - poids.debut)} kg.`);
   if (bilan.seancesFaites === 0) phrases.push('Valide tes séries pendant les séances pour remplir ce bilan.');
 
+  const sem = semaineMuscu(programme, logs, profil.poids);
+  const meilleureSemaine = Math.max(1, ...bilan.tonnageParSemaine.map((s) => s.tonnage));
+  const records = comparables.filter((p) => pct(p.debut, p.fin) > 0).slice(0, 2);
+
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <Text style={styles.badge}>{final ? '🏁 Bilan final' : '📈 Bilan en cours'}</Text>
-      <Titre>{programme.titre}</Titre>
+    <>
+      <BandeJours lundi={sem.lundi} actifs={sem.jours} />
+      <View style={styles.jaugeLigne}>
+        <Cote valeur={`${sem.seances}/${profil.joursParSemaine}`} label="Séances" />
+        <Jauge valeur={sem.seances / Math.max(1, profil.joursParSemaine)}>
+          <Ionicons name="barbell-outline" size={20} color={Themes.muscu.accent} />
+          <Text style={styles.jaugeValeur}>{formatTonnage(sem.tonnage)}</Text>
+          <Text style={styles.jaugeLabel}>Tonnage cette semaine</Text>
+        </Jauge>
+        <Cote valeur={formatDuree(sem.minutes)} label="Temps" droite />
+      </View>
+      <View style={styles.cartes}>
+        <CarteStat icone="calendar-outline" titre="Assiduité" valeur={`${assiduite} %`} progression={assiduite / 100} />
+        <CarteStat
+          icone="trending-up-outline"
+          titre="Force"
+          valeur={gainMoyen == null ? '—' : `${gainMoyen >= 0 ? '+' : ''}${gainMoyen} %`}
+          progression={gainMoyen == null ? 0 : gainMoyen / 20}
+        />
+        <CarteStat
+          icone="layers-outline"
+          titre="Volume"
+          valeur={formatTonnage(bilan.tonnageTotal)}
+          progression={sem.tonnage / meilleureSemaine}
+        />
+      </View>
+
+      {records.length > 0 && (
+        <>
+          <SousTitre>Meilleures progressions</SousTitre>
+          {records.map((p) => (
+            <Card key={p.nom} style={styles.record}>
+              <View style={styles.recordIcone}>
+                <Ionicons name="barbell-outline" size={22} color={Themes.muscu.accent} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.ligneNom}>{p.nom}</Text>
+                <Text style={styles.note}>
+                  Force estimée {p.debut} → {p.fin} kg · record {p.record} kg
+                </Text>
+              </View>
+              <Text style={[styles.gain, { color: Themes.muscu.accent }]}>↑ {pct(p.debut, p.fin)} %</Text>
+            </Card>
+          ))}
+        </>
+      )}
+
+      <Surtitre>{final ? 'Bilan final' : 'Bilan en cours'}</Surtitre>
+      <SousTitre>{programme.titre}</SousTitre>
       <Card>
         {phrases.map((p, i) => (
           <Texte key={i}>{p}</Texte>
@@ -147,8 +237,7 @@ export default function BilanScreen() {
         )}
       </Card>
 
-      {programmeCF && <BilanCrossfit />}
-    </ScrollView>
+    </>
   );
 }
 
@@ -157,16 +246,45 @@ function BilanCrossfit() {
   const { programmeCF, logsCF, profil } = useApp();
   if (!programmeCF) return null;
   const r = recordsCF(programmeCF, logsCF);
+  const lundi = debutSemaine();
+  const jours = [false, false, false, false, false, false, false];
+  let wodsSemaine = 0;
+  for (const semaine of programmeCF.semaines)
+    for (const s of semaine.seances) {
+      const log = logsCF[cleSeanceCF(semaine.numero, s.jour)];
+      const j = log?.terminee ? jourDansSemaine(log.date, lundi) : null;
+      if (j == null) continue;
+      jours[j] = true;
+      wodsSemaine++;
+    }
+  const nbBenchmarks = r.benchmarks.reduce((n, b) => n + b.essais.length, 0);
+  const assiduite = Math.round((r.seancesFaites / Math.max(1, r.seancesPrevues)) * 100);
   return (
     <>
-      <Text style={[styles.badge, { marginTop: Spacing.md }]}>🔥 CrossFit</Text>
-      <Titre>{programmeCF.titre}</Titre>
-      <View style={styles.grille}>
-        <Stat label="WODs faits" valeur={`${r.seancesFaites}/${r.seancesPrevues}`} />
-        <Stat label="Benchmarks" valeur={String(r.benchmarks.reduce((n, b) => n + b.essais.length, 0))} />
-        <Stat label="Temps (estim.)" valeur={formatDuree(r.minutes)} />
-        <Stat label="Calories (estim.)" valeur={`${caloriesCF(r.minutes, profil.poids).toLocaleString('fr-FR')} kcal`} />
+      <BandeJours lundi={lundi} actifs={jours} />
+      <View style={styles.jaugeLigne}>
+        <Cote valeur={`${r.seancesFaites}/${r.seancesPrevues}`} label="WODs faits" />
+        <Jauge valeur={wodsSemaine / Math.max(1, profil.joursParSemaine)}>
+          <Ionicons name="flash-outline" size={20} color={Themes.crossfit.accent} />
+          <Text style={styles.jaugeValeur}>
+            {wodsSemaine}/{profil.joursParSemaine}
+          </Text>
+          <Text style={styles.jaugeLabel}>WODs cette semaine</Text>
+        </Jauge>
+        <Cote valeur={String(nbBenchmarks)} label="Benchmarks" droite />
       </View>
+      <View style={styles.cartes}>
+        <CarteStat icone="calendar-outline" titre="Assiduité" valeur={`${assiduite} %`} progression={assiduite / 100} />
+        <CarteStat icone="time-outline" titre="Temps" valeur={formatDuree(r.minutes)} progression={assiduite / 100} />
+        <CarteStat
+          icone="flame-outline"
+          titre="Calories"
+          valeur={`${caloriesCF(r.minutes, profil.poids).toLocaleString('fr-FR')} kcal`}
+          progression={assiduite / 100}
+        />
+      </View>
+      <Surtitre>CrossFit</Surtitre>
+      <SousTitre>{programmeCF.titre}</SousTitre>
       <Card>
         <SousTitre>Benchmarks</SousTitre>
         {r.benchmarks.length === 0 ? (
@@ -213,6 +331,16 @@ function BilanCrossfit() {
   );
 }
 
+// Valeur discrète à gauche ou à droite de la jauge.
+function Cote({ valeur, label, droite }: { valeur: string; label: string; droite?: boolean }) {
+  return (
+    <View style={{ width: 72, alignItems: droite ? 'flex-end' : 'flex-start' }}>
+      <Text style={styles.coteValeur}>{valeur}</Text>
+      <Text style={styles.coteLabel}>{label}</Text>
+    </View>
+  );
+}
+
 function Stat({ label, valeur }: { label: string; valeur: string }) {
   return (
     <View style={styles.stat}>
@@ -223,8 +351,25 @@ function Stat({ label, valeur }: { label: string; valeur: string }) {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: Spacing.md, paddingBottom: Spacing.xl },
-  badge: { color: Colors.accent, fontWeight: '800', fontSize: 13, textTransform: 'uppercase', marginBottom: 4 },
+  page: { padding: Spacing.md + 4, paddingBottom: Spacing.xl },
+  onglets: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm },
+  onglet: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  ongletTexte: { color: Colors.textSecondary, fontSize: 13, fontWeight: '500' },
+  jaugeLigne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: Spacing.md },
+  jaugeValeur: { color: Colors.text, fontSize: 36, fontWeight: '300', letterSpacing: -1, marginTop: 4 },
+  jaugeLabel: { color: Colors.textSecondary, fontSize: 12 },
+  coteValeur: { color: Colors.text, fontSize: 17 },
+  coteLabel: { color: Colors.textSecondary, fontSize: 11, marginTop: 2 },
+  cartes: { flexDirection: 'row', gap: 10, marginBottom: Spacing.lg },
+  record: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  recordIcone: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: Themes.muscu.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   grille: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.md },
   stat: {
     width: '48%',
@@ -235,7 +380,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.border,
   },
-  statValeur: { color: Colors.text, fontSize: 20, fontWeight: '800' },
+  statValeur: { color: Colors.text, fontSize: 20, fontWeight: '600' },
   statLabel: { color: Colors.textSecondary, fontSize: 12, marginTop: 2, fontWeight: '600' },
   ligne: {
     flexDirection: 'row',
@@ -245,7 +390,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.border,
   },
-  ligneNom: { color: Colors.text, fontWeight: '700', fontSize: 15 },
-  gain: { minWidth: 64, textAlign: 'right', fontWeight: '800' },
+  ligneNom: { color: Colors.text, fontWeight: '500', fontSize: 15 },
+  gain: { minWidth: 64, textAlign: 'right', fontWeight: '600' },
   note: { color: Colors.textSecondary, fontSize: 12, lineHeight: 17 },
 });

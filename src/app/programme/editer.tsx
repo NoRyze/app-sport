@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   },
   info: { color: Colors.accent, fontSize: 13, marginTop: Spacing.sm },
   enteteSeance: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  nomSeance: { flex: 1, minWidth: 0, fontWeight: '700', fontSize: 17 },
+  nomSeance: { flex: 1, minWidth: 0, fontWeight: '500', fontSize: 17 },
   supprimer: { color: Colors.textSecondary, fontSize: 13, fontWeight: '600' },
   exercice: {
     marginTop: Spacing.md,
@@ -241,10 +241,10 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   exerciceEntete: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.sm },
-  exerciceNom: { color: Colors.text, fontWeight: '700', fontSize: 15, flex: 1 },
-  icone: { color: Colors.textSecondary, fontSize: 18, fontWeight: '700', paddingHorizontal: 2 },
+  exerciceNom: { color: Colors.text, fontWeight: '500', fontSize: 15, flex: 1 },
+  icone: { color: Colors.textSecondary, fontSize: 18, fontWeight: '500', paddingHorizontal: 2 },
   ligneReps: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.md, gap: Spacing.md },
-  inputReps: { width: 110, textAlign: 'center', fontWeight: '700' },
+  inputReps: { width: 110, textAlign: 'center', fontWeight: '500' },
   ajouter: { alignItems: 'center', paddingTop: Spacing.md },
-  ajouterTexte: { color: Colors.accent, fontWeight: '700', fontSize: 15 },
+  ajouterTexte: { color: Colors.accent, fontWeight: '500', fontSize: 15 },
 });

@@ -16,7 +16,7 @@ export default function RootLayout() {
     <AppProvider>
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerTintColor: Colors.text, headerStyle: { backgroundColor: Colors.background } }}>
+        <Stack screenOptions={{ headerTintColor: Colors.text, headerStyle: { backgroundColor: Colors.background }, headerShadowVisible: false, headerTitleStyle: { fontWeight: '500' } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="seance/[semaine]/[jour]" options={{ title: 'Séance', headerBackTitle: 'Muscu' }} />
           <Stack.Screen name="programme/editer" options={{ title: 'Programme', headerBackTitle: 'Retour' }} />

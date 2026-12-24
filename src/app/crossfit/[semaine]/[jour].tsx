@@ -3,8 +3,8 @@ import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Bouton, Card, Choix, SousTitre, Texte, Titre } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Bouton, Card, Choix, SousTitre, Texte, Titre, Categorie } from '@/components/ui';
+import { Colors, Radius, Spacing, Themes } from '@/constants/theme';
 import {
   FORMAT_EXPLICATIONS,
   FORMAT_LABELS,
@@ -19,13 +19,15 @@ import {
 } from '@/lib/crossfit';
 import { useApp } from '@/lib/store';
 
+const CF = Themes.crossfit;
+
 // Accepte "72,5" comme "72.5"
 const lireNombre = (texte: string) => {
   const n = Number(texte.replace(',', '.'));
   return texte.trim() === '' || Number.isNaN(n) ? null : n;
 };
 
-export default function SeanceCFScreen() {
+function SeanceCFScreenContenu() {
   const params = useLocalSearchParams<{ semaine: string; jour: string }>();
   const semaine = Number(params.semaine);
   const jour = Number(params.jour);
@@ -299,24 +301,24 @@ function Champ({ label, valeur, onChange }: { label: string; valeur: string; onC
 
 const styles = StyleSheet.create({
   page: { padding: Spacing.md, paddingBottom: Spacing.xl },
-  theme: { color: Colors.accent, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
-  fait: { color: Colors.success, fontWeight: '700', marginBottom: Spacing.md },
-  etape: { color: Colors.accent, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', marginBottom: Spacing.sm },
+  theme: { color: CF.accent, fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
+  fait: { color: Colors.success, fontWeight: '500', marginBottom: Spacing.md },
+  etape: { color: CF.accent, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', marginBottom: Spacing.sm },
   puce: { color: Colors.text, fontSize: 15, lineHeight: 23 },
-  mouvement: { color: Colors.text, fontSize: 17, fontWeight: '700' },
+  mouvement: { color: Colors.text, fontSize: 17, fontWeight: '500' },
   detail: { color: Colors.textSecondary, fontSize: 13, marginTop: 2, lineHeight: 18 },
-  lien: { color: Colors.accent, fontSize: 13, fontWeight: '600', marginTop: 4 },
+  lien: { color: CF.accent, fontSize: 13, fontWeight: '600', marginTop: 4 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.sm },
   badge: {
     color: Colors.text,
-    backgroundColor: Colors.accentSoft,
-    borderColor: Colors.accent,
+    backgroundColor: CF.accentSoft,
+    borderColor: CF.accent,
     borderWidth: 1,
     borderRadius: Radius.sm,
     paddingHorizontal: 8,
     paddingVertical: 3,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
     overflow: 'hidden',
   },
   badgeBench: { backgroundColor: '#3A3114', borderColor: '#E5B53A' },
@@ -327,7 +329,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '500',
     overflow: 'hidden',
   },
   explication: { color: Colors.textSecondary, fontSize: 13, marginTop: 4, marginBottom: Spacing.sm, lineHeight: 18 },
@@ -339,8 +341,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.border,
   },
-  reps: { color: Colors.accent, fontSize: 18, fontWeight: '800', minWidth: 64, textAlign: 'center' },
-  record: { color: '#E5B53A', fontWeight: '700', marginTop: Spacing.sm },
+  reps: { color: CF.accent, fontSize: 18, fontWeight: '600', minWidth: 64, textAlign: 'center' },
+  record: { color: '#E5B53A', fontWeight: '500', marginTop: Spacing.sm },
   ligneChamp: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginVertical: Spacing.sm },
   champ: {
     flex: 1,
@@ -353,14 +355,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     textAlign: 'center',
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '600',
   },
-  champLabel: { color: Colors.textSecondary, fontSize: 11, fontWeight: '700', textAlign: 'center', marginTop: 4, textTransform: 'uppercase' },
-  deuxPoints: { color: Colors.text, fontSize: 24, fontWeight: '800', paddingTop: 8 },
+  champLabel: { color: Colors.textSecondary, fontSize: 11, fontWeight: '500', textAlign: 'center', marginTop: 4, textTransform: 'uppercase' },
+  deuxPoints: { color: Colors.text, fontSize: 24, fontWeight: '600', paddingTop: 8 },
   caseLigne: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.md },
   case: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
-  caseCochee: { backgroundColor: Colors.accent, borderColor: Colors.accent },
-  coche: { color: Colors.text, fontWeight: '800' },
+  caseCochee: { backgroundColor: CF.accent, borderColor: CF.accent },
+  coche: { color: Colors.text, fontWeight: '600' },
   notes: { textAlign: 'left', fontSize: 15, fontWeight: '500', minHeight: 70, textAlignVertical: 'top', flex: 0, flexBasis: 'auto', marginBottom: Spacing.sm },
-  message: { color: Colors.accent, fontWeight: '600' },
+  message: { color: CF.accent, fontWeight: '600' },
 });
+
+export default function SeanceCFScreen() {
+  return (
+    <Categorie theme="crossfit">
+      <SeanceCFScreenContenu />
+    </Categorie>
+  );
+}

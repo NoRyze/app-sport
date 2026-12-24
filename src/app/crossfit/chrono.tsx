@@ -7,17 +7,19 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Bouton, Choix, Compteur, Texte } from '@/components/ui';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Bouton, Choix, Compteur, Texte, Categorie } from '@/components/ui';
+import { Colors, Radius, Spacing, Themes } from '@/constants/theme';
 import { bip, preparerSon } from '@/lib/bip';
 import { FORMAT_EXPLICATIONS, FORMAT_LABELS, cleSeanceCF, formatTemps, type FormatWod } from '@/lib/crossfit';
 import { useApp } from '@/lib/store';
+
+const CF = Themes.crossfit;
 
 const DECOMPTE = 10; // secondes avant le départ
 
 type Etat = { depart: number; pauseDebut: number | null; pauseTotale: number; fini: boolean };
 
-export default function ChronoScreen() {
+function ChronoScreenContenu() {
   const params = useLocalSearchParams<{ semaine?: string; jour?: string }>();
   const { programmeCF, majLogCF } = useApp();
   const semaine = Number(params.semaine);
@@ -113,7 +115,7 @@ export default function ChronoScreen() {
   if (!etat || seconde < 0) {
     grand = String(etat ? -seconde : DECOMPTE);
     detail = etat ? 'Prêt ?' : 'Appuie sur Démarrer';
-    couleur = Colors.accent;
+    couleur = CF.accent;
   } else if (format === 'for_time') {
     grand = formatTemps(tempsFinal);
     detail = `Temps limite ${formatTemps(total)}`;
@@ -215,7 +217,7 @@ export default function ChronoScreen() {
 
 const styles = StyleSheet.create({
   page: { padding: Spacing.md, paddingBottom: Spacing.xl },
-  format: { color: Colors.accent, fontSize: 13, fontWeight: '800', textTransform: 'uppercase', marginBottom: 4 },
+  format: { color: CF.accent, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', marginBottom: 4 },
   mouvements: { color: Colors.text, fontSize: 15, fontWeight: '600', marginTop: Spacing.sm, lineHeight: 22 },
   cadran: {
     alignItems: 'center',
@@ -226,13 +228,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  grand: { fontSize: 88, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  detail: { color: Colors.textSecondary, fontSize: 16, fontWeight: '700', marginTop: Spacing.xs, textAlign: 'center' },
+  grand: { fontSize: 88, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  detail: { color: Colors.textSecondary, fontSize: 16, fontWeight: '500', marginTop: Spacing.xs, textAlign: 'center' },
   rounds: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.md },
   petit: { width: 56, height: 56, borderRadius: 28, backgroundColor: Colors.cardActive, alignItems: 'center', justifyContent: 'center' },
-  petitTexte: { color: Colors.text, fontSize: 28, fontWeight: '700' },
-  gros: { flex: 1, backgroundColor: Colors.accentSoft, borderColor: Colors.accent, borderWidth: 1, borderRadius: Radius.lg, alignItems: 'center', paddingVertical: Spacing.md },
-  grosTexte: { color: Colors.text, fontSize: 36, fontWeight: '800' },
+  petitTexte: { color: Colors.text, fontSize: 28, fontWeight: '500' },
+  gros: { flex: 1, backgroundColor: CF.accentSoft, borderColor: CF.accent, borderWidth: 1, borderRadius: Radius.lg, alignItems: 'center', paddingVertical: Spacing.md },
+  grosTexte: { color: Colors.text, fontSize: 36, fontWeight: '600' },
   grosLabel: { color: Colors.textSecondary, fontSize: 12, fontWeight: '600' },
-  resultat: { color: Colors.text, fontSize: 16, fontWeight: '700', textAlign: 'center', marginBottom: Spacing.sm },
+  resultat: { color: Colors.text, fontSize: 16, fontWeight: '500', textAlign: 'center', marginBottom: Spacing.sm },
 });
+
+export default function ChronoScreen() {
+  return (
+    <Categorie theme="crossfit">
+      <ChronoScreenContenu />
+    </Categorie>
+  );
+}

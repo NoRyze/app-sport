@@ -2,7 +2,7 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, TextInput, Text, View } from 'react-native';
 
-import { Bouton, Card, Choix, Compteur, SousTitre } from '@/components/ui';
+import { Bouton, Card, Choix, Compteur, SousTitre, Halo, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/store';
 import { MATERIEL_LABELS, NIVEAU_LABELS, OBJECTIF_LABELS, PREFERENCE_LABELS, type Profile } from '@/lib/types';
@@ -22,6 +22,8 @@ export default function ProfilScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
+      <Halo />
+      <Titre>Profil</Titre>
       <Card>
         <SousTitre>Toi</SousTitre>
         <View style={styles.champ}>

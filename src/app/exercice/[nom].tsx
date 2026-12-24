@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   imageBloc: { flex: 1 },
   image: { width: '100%', aspectRatio: 0.85, borderRadius: Radius.md, backgroundColor: Colors.cardActive },
   legende: { color: Colors.textSecondary, fontSize: 12, textAlign: 'center', marginTop: 4, fontWeight: '600' },
-  label: { color: Colors.textSecondary, fontSize: 12, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 },
+  label: { color: Colors.textSecondary, fontSize: 12, fontWeight: '500', textTransform: 'uppercase', marginBottom: 4 },
   etape: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.sm },
   numero: {
     color: Colors.background,
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     textAlign: 'center',
     lineHeight: 22,
-    fontWeight: '800',
+    fontWeight: '600',
     fontSize: 12,
     overflow: 'hidden',
   },

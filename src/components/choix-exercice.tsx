@@ -132,8 +132,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     marginBottom: Spacing.md,
   },
-  titre: { color: Colors.text, fontSize: 20, fontWeight: '800', flex: 1 },
-  lien: { color: Colors.accent, fontWeight: '700', fontSize: 15 },
+  titre: { color: Colors.text, fontSize: 20, fontWeight: '600', flex: 1 },
+  lien: { color: Colors.accent, fontWeight: '500', fontSize: 15 },
   input: {
     backgroundColor: Colors.cardActive,
     color: Colors.text,
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
   groupe: {
     color: Colors.accent,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
     textTransform: 'uppercase',
     marginTop: Spacing.md,
     marginBottom: Spacing.sm,
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  nom: { color: Colors.text, fontWeight: '700', fontSize: 15, flex: 1 },
+  nom: { color: Colors.text, fontWeight: '500', fontSize: 15, flex: 1 },
   badge: {
     color: Colors.textSecondary,
     backgroundColor: Colors.cardActive,
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '500',
     overflow: 'hidden',
   },
   badgeMachine: { color: Colors.text, backgroundColor: Colors.accentSoft },

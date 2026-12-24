@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Barres } from '@/components/barres';
-import { Bouton, Card, SousTitre, Texte } from '@/components/ui';
+import { Bouton, Card, SousTitre, Texte, Halo, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useApp } from '@/lib/store';
 import { MENSURATIONS, type Mensuration, type Mesure } from '@/lib/types';
@@ -34,6 +34,8 @@ export default function CorpsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+      <Halo />
+      <Titre>Corps</Titre>
       {derniere && (
         <Card>
           <SousTitre>Dernières mesures · {formatDate(derniere.date)}</SousTitre>
@@ -122,8 +124,8 @@ const styles = StyleSheet.create({
   page: { padding: Spacing.md, paddingBottom: Spacing.xl },
   ligne: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   ligneLabel: { color: Colors.textSecondary, flex: 1, fontSize: 14 },
-  ligneValeur: { color: Colors.text, fontWeight: '700', fontSize: 15 },
-  ecart: { width: 60, textAlign: 'right', fontWeight: '700', fontSize: 13 },
+  ligneValeur: { color: Colors.text, fontWeight: '500', fontSize: 15 },
+  ecart: { width: 60, textAlign: 'right', fontWeight: '500', fontSize: 13 },
   note: { color: Colors.textSecondary, fontSize: 12, marginTop: 4, lineHeight: 17 },
   champLigne: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.sm, gap: Spacing.sm },
   champLabel: { color: Colors.text, flex: 1, fontSize: 14 },
@@ -135,7 +137,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     textAlign: 'center',
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   unite: { color: Colors.textSecondary, width: 26, fontSize: 13 },
   historique: {

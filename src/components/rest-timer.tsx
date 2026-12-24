@@ -77,9 +77,9 @@ const styles = StyleSheet.create({
   barre: { position: 'absolute', top: 0, left: 0, height: 4, backgroundColor: Colors.accent },
   ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { color: Colors.textSecondary, fontSize: 13, fontWeight: '600', textTransform: 'uppercase' },
-  temps: { color: Colors.text, fontSize: 44, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  temps: { color: Colors.text, fontSize: 44, fontWeight: '600', fontVariant: ['tabular-nums'] },
   bouton: { backgroundColor: Colors.cardActive, borderRadius: Radius.md, paddingVertical: 10, paddingHorizontal: 14 },
-  boutonTexte: { color: Colors.text, fontWeight: '700' },
+  boutonTexte: { color: Colors.text, fontWeight: '500' },
   passer: { alignItems: 'center', paddingVertical: Spacing.sm },
   passerTexte: { color: Colors.accent, fontWeight: '600' },
 });

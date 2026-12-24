@@ -163,3 +163,42 @@ export function formatDuree(minutes: number) {
   if (minutes < 60) return `${minutes} min`;
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
 }
+
+// ---------- Semaine calendaire (lundi → dimanche) ----------
+
+// Lundi 0 h de la semaine qui contient `date`.
+export function debutSemaine(date = new Date()) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+
+// Index du jour (0 = lundi … 6 = dimanche) si la date tombe dans la semaine, sinon null.
+export function jourDansSemaine(iso: string | undefined, lundi: Date) {
+  if (!iso) return null;
+  const ecart = Math.floor((Date.parse(iso) - lundi.getTime()) / 864e5);
+  return ecart >= 0 && ecart < 7 ? ecart : null;
+}
+
+// Ce que tu as fait en musculation cette semaine (calendrier, pas semaine du programme).
+export function semaineMuscu(programme: Program, logs: Record<string, SeanceLog>, poidsCorps: number, maintenant = new Date()) {
+  const lundi = debutSemaine(maintenant);
+  const jours = [false, false, false, false, false, false, false];
+  let seances = 0;
+  let tonnage = 0;
+  let minutes = 0;
+  for (const semaine of programme.semaines) {
+    for (const seance of semaine.sessions) {
+      const log = logs[cleSeance(semaine.numero, seance.jour)];
+      if (!log || seriesFaites(log) === 0) continue;
+      const j = jourDansSemaine(log.debut, lundi);
+      if (j == null) continue;
+      jours[j] = true;
+      seances++;
+      tonnage += tonnageSeance(seance, log, poidsCorps);
+      minutes += dureeMinutes(log);
+    }
+  }
+  return { lundi, jours, seances, tonnage, minutes };
+}
