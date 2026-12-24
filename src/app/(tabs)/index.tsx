@@ -121,7 +121,7 @@ export default function ProgrammeScreen() {
               <Pressable style={styles.ligne}>
                 <View style={[styles.rond, log?.terminee && styles.rondFait]}>
                   {log?.terminee ? (
-                    <Ionicons name="checkmark" size={16} color={Colors.accent} />
+                    <Ionicons name="checkmark" size={18} color="#141210" />
                   ) : (
                     <Text style={styles.rondTexte}>{seance.jour}</Text>
                   )}
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
   },
-  semaineFinie: { borderColor: Colors.accent + '66' },
+  semaineFinie: { backgroundColor: Colors.accentSoft, borderColor: Colors.accent + '66' },
   semaineActive: { backgroundColor: Colors.accent, borderColor: Colors.accent },
   semaineNum: { color: Colors.textSecondary, fontWeight: '500', fontSize: 13 },
   ligne: {
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rondFait: { borderColor: Colors.accent + '66' },
+  rondFait: { backgroundColor: Colors.accent, borderColor: Colors.accent },
   rondTexte: { color: Colors.textSecondary, fontSize: 13 },
   seanceNom: { color: Colors.text, fontSize: 16, fontWeight: '500' },
   meta: { color: Colors.textSecondary, fontSize: 12, marginTop: 2 },
