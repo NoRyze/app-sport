@@ -20,13 +20,11 @@ const ANIMATIONS: Record<string, string> = {
   'Deadlift': '0032-ila4NZS', // barbell deadlift
   'Leg curl': '0586-17lJ1kr', // lever lying leg curl
   'Romanian deadlift haltères': '1459-rR0LJzx', // dumbbell romanian deadlift
-  'Hip thrust haltère': '1409-qKBpF7I', // barbell glute bridge
   'Hip thrust au sol': '3013-u0cNiij', // low glute bridge on floor
   'Fentes bulgares': '0410-qx4fgX7', // dumbbell single leg split squat
   'Fentes marchées': '1460-IZVHb27', // walking lunge
   'Fentes bulgares haltères': '0410-qx4fgX7', // dumbbell single leg split squat
   'Fentes arrière haltères': '0381-SSsBDwB', // dumbbell rear lunge
-  'Fentes arrière': '0381-SSsBDwB', // dumbbell rear lunge
   'Step-up sur banc': '0431-aXtJhlg', // dumbbell step-up
   'Mollets debout machine': '0605-ykUOVze', // lever standing calf raise
   'Mollets à la presse': '1391-ykHcWme', // sled calf press on leg press
@@ -40,7 +38,6 @@ const ANIMATIONS: Record<string, string> = {
   'Développé épaules haltères': '0405-znQUdHY', // dumbbell seated shoulder press
   'Arnold press': '2137-Xy4jlWA', // dumbbell arnold press
   'Pompes piquées': '3662-XPUDTt7', // pike-to-cobra push-up
-  'Pompes pike surélevées': '0471-rQxwMxO', // handstand push-up
   'Élévations latérales': '0334-DsgkuIt', // dumbbell lateral raise
   'Élévations latérales haltères': '0334-DsgkuIt', // dumbbell lateral raise
   'Face pull poulie': '0203-wqNPGCg', // cable rear delt row (with rope)
@@ -68,14 +65,12 @@ const ANIMATIONS: Record<string, string> = {
   'Tractions supination': '1326-T2mxWqc', // chin-up
   'Relevés de jambes suspendu': '0472-I3tsCnC', // hanging leg raise
   'Crunch poulie': '0175-WW95auq', // cable kneeling crunch
-  'Gainage planche': '2135-VBAWRPG', // weighted front plank
   'Russian twist haltère': '0846-fZFZ704', // weighted russian twist
   'Pompes scapulaires': '3145-pvBMLHA', // push-up plus
   'Leg extension': '0585-my33uHU', // lever leg extension
   'Leg curl assis': '0599-Zg3XY7P', // lever seated leg curl
   'Squat Smith machine': '0770-jFtipLl', // smith squat
   'Romanian deadlift Smith machine': '0752-UfePqpx', // smith deadlift
-  'Hip thrust barre': '1409-qKBpF7I', // barbell glute bridge
   'Abducteurs machine': '0597-CHpahtl', // lever seated hip abduction
   'Adducteurs machine': '0598-oHsrypV', // lever seated hip adduction
   'Mollets assis machine': '0594-bOOdeyc', // lever seated calf raise
@@ -85,7 +80,7 @@ const ANIMATIONS: Record<string, string> = {
   'Développé couché Smith machine': '0748-trqKQv2', // smith bench press
   'Pec deck': '0596-v3xmPAR', // lever seated fly
   'Écarté poulie vis-à-vis': '0155-0CXGHya', // cable cross-over variation
-  'Shoulder press machine': '0603-67n3r98', // lever shoulder press
+  'Shoulder press machine': '2318-dNFYIU1', // lever shoulder press v. 3
   'Élévations latérales poulie': '0178-goJ6ezq', // cable lateral raise
   'Reverse pec deck': '0602-myfUsKf', // lever seated reverse fly
   'Dips machine': '1451-BRImeP8', // lever seated dip
@@ -177,13 +172,11 @@ const ANIMATIONS: Record<string, string> = {
   'Gainage latéral': '0705-RKjH6Lt', // side bridge v. 2
   'Dead bug': '0276-iny3m5y', // dead bug
   'Crunch vélo': '0003-1ZFqTDN', // air bike
-  'Bûcheron à la poulie': '0243-aVs3BR3', // cable twist
+  'Bûcheron à la poulie': '0862-fhZQPlV', // cable twist (up-down)
   'Flexions latérales haltère': '0407-IpONWYv', // dumbbell side bend
   'Thruster': '3305-f7Y9eDZ', // barbell thruster
-  'Dumbbell thruster': '0550-yWxMvB5', // kettlebell thruster
   'Power clean': '0648-SiWCcTN', // power clean
   'Clean and jerk': '0028-SGY8Zui', // barbell clean and press
-  'Push press': '1700-FS63wTN', // dumbbell push press
   'Front squat': '0042-zG0zs85', // barbell front squat
   'Overhead squat': '0069-gfk9kD4', // barbell overhead squat
   'Kettlebell swing': '0549-UHJlbu3', // kettlebell swing
