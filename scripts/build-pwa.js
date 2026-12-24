@@ -105,6 +105,7 @@ if (!fichiers.includes('manifest.webmanifest')) fichiers.push('manifest.webmanif
 // La version change dès qu'un fichier change : le téléphone récupère alors la mise à jour.
 const empreinte = crypto.createHash('sha1');
 for (const f of fichiers) empreinte.update(f).update(fs.readFileSync(path.join(dist, f)));
+empreinte.update(fs.readFileSync(__filename)); // le service worker lui-même compte aussi
 const version = empreinte.digest('hex').slice(0, 10);
 // index.html est mis en cache sous l'adresse de base (certains hébergeurs
 // redirigent /index.html vers /, ce qui casserait l'ouverture hors ligne).
@@ -120,7 +121,14 @@ const IMAGES = ${JSON.stringify(images)};
 
 // Installation : on copie toute l'app sur le téléphone.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(APP_CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  // cache: 'reload' : on ignore le cache du navigateur, sinon on risque de garder
+  // une ancienne page qui pointe vers un fichier qui n'existe plus (écran noir).
+  event.waitUntil(
+    caches
+      .open(APP_CACHE)
+      .then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 // Activation : on supprime les anciennes versions, puis on télécharge
@@ -161,8 +169,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   // Ouverture d'une page de l'app (ex : /seance/1/2) : on sert toujours index.html.
+  // Avec internet, on prend la page la plus récente ; sans internet, la copie.
   if (req.mode === 'navigate' && url.origin === self.location.origin) {
-    event.respondWith(caches.match(BASE).then((r) => r || fetch(req)));
+    event.respondWith(
+      // (réseau trop lent à la salle : au bout de 3 s, on ouvre la copie)
+      Promise.race([
+        fetch(BASE, { cache: 'no-store' }),
+        new Promise((_, rejeter) => setTimeout(rejeter, 3000)),
+      ])
+        .then((r) => (r.ok ? r : caches.match(BASE).then((c) => c || r)))
+        .catch(() => caches.match(BASE).then((c) => c || fetch(req))),
+    );
     return;
   }
 
