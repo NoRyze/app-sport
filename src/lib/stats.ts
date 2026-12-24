@@ -185,6 +185,47 @@ export function suggererCharge(
   return { charge, ecart: 0, raison: 'Même charge, vise 1 rep de plus par série.' };
 }
 
+// ---------- Records ----------
+// Meilleure charge soulevée sur chaque exercice (à égalité : le plus de reps),
+// et meilleure force estimée (1RM). Calculés à partir des séances : rien n'est
+// enregistré à part, donc rien à sauvegarder en plus.
+
+export type RecordExercice = {
+  nom: string;
+  charge: number; // kg (lest pour les exercices au poids du corps)
+  reps: number;
+  unRM: number; // force estimée, en kg
+  date?: string; // date ISO de la séance
+};
+
+// sauf : clé d'une séance à ignorer (la séance en cours, pour savoir si on bat un record).
+export function recordsExercices(programme: Program, logs: Record<string, SeanceLog>, sauf?: string) {
+  const records = new Map<string, RecordExercice>();
+  for (const semaine of programme.semaines) {
+    for (const seance of semaine.sessions) {
+      const cle = cleSeance(semaine.numero, seance.jour);
+      const log = logs[cle];
+      if (!log || cle === sauf) continue;
+      seance.exercices.forEach((ex, i) => {
+        for (const s of log.series[i] ?? []) {
+          if (!s.fait || !s.poids || s.poids <= 0) continue;
+          const reps = s.reps ?? 1;
+          const r = records.get(ex.nom);
+          const date = log.derniereActivite ?? log.debut;
+          const estime = unRM(s.poids, Math.min(reps, 12));
+          if (!r) {
+            records.set(ex.nom, { nom: ex.nom, charge: s.poids, reps, unRM: estime, date });
+            continue;
+          }
+          if (s.poids > r.charge || (s.poids === r.charge && reps > r.reps)) Object.assign(r, { charge: s.poids, reps, date });
+          r.unRM = Math.max(r.unRM, estime);
+        }
+      });
+    }
+  }
+  return records;
+}
+
 export type ProgressionExercice = {
   nom: string;
   debut: number; // meilleur 1RM estimé lors de la 1re séance

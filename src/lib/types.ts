@@ -114,11 +114,20 @@ export type SerieLog = {
   fait: boolean;
 };
 
+// Ressenti noté à la fin d'une séance (tout est facultatif).
+export type Ressenti = {
+  forme?: 1 | 2 | 3 | 4 | 5; // 1 = épuisé, 5 = au top
+  sommeil?: 1 | 2 | 3; // 1 = mauvais, 3 = bon
+  douleur?: 0 | 1 | 2; // 0 = aucune, 1 = légère, 2 = forte
+  note?: string; // texte libre
+};
+
 export type SeanceLog = {
   debut?: string; // date ISO de la première série validée
   derniereActivite?: string; // date ISO de la dernière série validée
   terminee: boolean;
   series: Record<number, SerieLog[]>; // index de l'exercice -> ses séries
+  ressenti?: Ressenti; // ajouté le 24/12/2026 : absent des anciennes séances
 };
 
 // Clé d'une séance dans le programme : "semaine-jour", ex : "3-2".

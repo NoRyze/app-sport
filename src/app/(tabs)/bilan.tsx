@@ -10,7 +10,18 @@ import { BandeJours, CarteStat, Jauge } from '@/components/jauge';
 import { Card, Categorie, Halo, SousTitre, Surtitre, Texte, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing, Themes } from '@/constants/theme';
 import { RESSENTI_LABELS, caloriesCF, cleSeanceCF, recordsCF, scoreTexte } from '@/lib/crossfit';
-import { calculerBilan, debutSemaine, formatDuree, formatTonnage, jourDansSemaine, seancesDuJour, semaineMuscu } from '@/lib/stats';
+import {
+  calculerBilan,
+  debutSemaine,
+  formatDuree,
+  formatTonnage,
+  jourDansSemaine,
+  recordsExercices,
+  seancesDuJour,
+  semaineMuscu,
+} from '@/lib/stats';
+import type { RecordExercice } from '@/lib/stats';
+import { ficheExercice } from '@/lib/exercices';
 import { useApp } from '@/lib/store';
 import { MENSURATIONS, cleSeance, type Mensuration, type Objectif } from '@/lib/types';
 
@@ -136,6 +147,17 @@ function BilanMuscu() {
   const mesureDuJour = cal.jourChoisi ? mesures.find((m) => new Date(m.date).toDateString() === cal.jourChoisi!.toDateString()) : undefined;
   const meilleureSemaine = Math.max(1, ...bilan.tonnageParSemaine.map((s) => s.tonnage));
   const records = comparables.filter((p) => pct(p.debut, p.fin) > 0).slice(0, 2);
+  // Tes records : les exercices où ta force estimée est la plus haute.
+  const tousRecords = [...recordsExercices(programme, logs).values()].sort((a, b) => b.unRM - a.unRM);
+  // Ressenti des séances (le plus récent en premier).
+  const ressentis = programme.semaines
+    .flatMap((w) => w.sessions.map((se) => ({ nom: se.nom, semaine: w.numero, log: logs[cleSeance(w.numero, se.jour)] })))
+    .filter((x) => x.log?.ressenti)
+    .reverse();
+  const formes = ressentis.map((x) => x.log!.ressenti!.forme).filter((f): f is NonNullable<typeof f> => f != null);
+  const formeMoyenne = formes.length ? formes.slice(0, 8).reduce((n, f) => n + f, 0) / Math.min(8, formes.length) : null;
+  const avecDouleur = ressentis.filter((x) => (x.log!.ressenti!.douleur ?? 0) > 0).length;
+  const notes = ressentis.filter((x) => x.log!.ressenti!.note).slice(0, 3);
 
   return (
     <>
@@ -221,6 +243,26 @@ function BilanMuscu() {
                 </Text>
               </View>
               <Text style={[styles.gain, { color: Themes.muscu.accent }]}>↑ {pct(p.debut, p.fin)} %</Text>
+            </Card>
+          ))}
+        </>
+      )}
+
+      {tousRecords.length > 0 && <TesRecords records={tousRecords} />}
+
+      {ressentis.length > 0 && (
+        <>
+          <SousTitre>Ton ressenti</SousTitre>
+          <View style={styles.grille}>
+            <Stat label="Forme moyenne" valeur={formeMoyenne != null ? `${fmt(Math.round(formeMoyenne * 10) / 10)}/5` : '—'} />
+            <Stat label="Séances avec douleur" valeur={String(avecDouleur)} />
+          </View>
+          {notes.map((x) => (
+            <Card key={`${x.semaine}-${x.nom}`} style={{ gap: 4 }}>
+              <Text style={styles.note}>
+                Semaine {x.semaine} · {x.nom}
+              </Text>
+              <Texte>{x.log!.ressenti!.note}</Texte>
             </Card>
           ))}
         </>
@@ -435,6 +477,44 @@ function BilanCrossfit() {
   );
 }
 
+// Liste des records : les 5 meilleurs, puis tous sur demande.
+function TesRecords({ records }: { records: RecordExercice[] }) {
+  const [tout, setTout] = useState(false);
+  const fr = (n: number) => n.toLocaleString('fr-FR');
+  const affiches = tout ? records : records.slice(0, 5);
+  return (
+    <>
+      <SousTitre>Tes records</SousTitre>
+      <Card style={{ paddingVertical: 4 }}>
+        {affiches.map((r, k) => (
+          <View key={r.nom} style={[styles.ligneRecordPerso, k > 0 && styles.separateur]}>
+            <Ionicons name="trophy-outline" size={18} color={Themes.muscu.accent} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.ligneNom}>{r.nom}</Text>
+              <Text style={styles.note}>
+                {fr(r.charge)} kg × {r.reps}
+                {r.date ? ` · le ${new Date(r.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : ''}
+              </Text>
+            </View>
+            {/* Au poids du corps, la charge notée est le lest : pas de 1RM, on montre le lest record. */}
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={[styles.gain, { color: Themes.muscu.accent }]}>
+                {ficheExercice(r.nom)?.poidsDuCorps ? `+${fr(r.charge)}` : fr(Math.round(r.unRM))} kg
+              </Text>
+              <Text style={styles.note}>{ficheExercice(r.nom)?.poidsDuCorps ? 'de lest' : '1RM estimé'}</Text>
+            </View>
+          </View>
+        ))}
+      </Card>
+      {records.length > 5 && (
+        <Pressable onPress={() => setTout(!tout)} style={{ alignSelf: 'center', padding: Spacing.sm }}>
+          <Text style={{ color: Themes.muscu.accent }}>{tout ? 'Voir moins' : `Voir les ${records.length} records`}</Text>
+        </Pressable>
+      )}
+    </>
+  );
+}
+
 function MiniStat({ valeur, label }: { valeur: string; label: string }) {
   return (
     <View style={styles.miniStat}>
@@ -484,6 +564,8 @@ const styles = StyleSheet.create({
   coteLabel: { color: Colors.textSecondary, fontSize: 11, marginTop: 2 },
   cartes: { flexDirection: 'row', gap: 10, marginBottom: Spacing.lg },
   record: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
+  ligneRecordPerso: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  separateur: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
   recordIcone: {
     width: 48,
     height: 48,

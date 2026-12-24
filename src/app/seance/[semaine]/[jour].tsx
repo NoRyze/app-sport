@@ -15,10 +15,20 @@ import { Bouton, Card, Halo, Surtitre, Texte, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { animationExercice } from '@/lib/animations';
 import { ficheExercice, imagesExercice } from '@/lib/exercices';
-import { calories, dureeMinutes, estDecharge, formatDuree, formatTonnage, seriesFaites, suggererCharge, tonnageSeance } from '@/lib/stats';
+import {
+  calories,
+  dureeMinutes,
+  estDecharge,
+  formatDuree,
+  formatTonnage,
+  recordsExercices,
+  seriesFaites,
+  suggererCharge,
+  tonnageSeance,
+} from '@/lib/stats';
 import { useApp } from '@/lib/store';
 import type { Suggestion } from '@/lib/stats';
-import { cleSeance, type Exercise, type SeanceLog, type SerieLog } from '@/lib/types';
+import { cleSeance, type Exercise, type Ressenti, type SeanceLog, type SerieLog } from '@/lib/types';
 
 function formatRepos(secondes: number) {
   if (secondes < 60) return `${secondes} s`;
@@ -53,6 +63,13 @@ export default function SeanceScreen() {
   const [aRemplacer, setARemplacer] = useState<number | null>(null);
   const [remplacement, setRemplacement] = useState<{ index: number; nom: string } | null>(null);
   const [, setTick] = useState(0);
+  // Bandeau « Nouveau record » affiché quelques secondes.
+  const [fete, setFete] = useState<{ nom: string; charge: number; ancien: number } | null>(null);
+  useEffect(() => {
+    if (!fete) return;
+    const id = setTimeout(() => setFete(null), 4500);
+    return () => clearTimeout(id);
+  }, [fete]);
 
   // Rafraîchit la durée chaque minute.
   useEffect(() => {
@@ -81,6 +98,15 @@ export default function SeanceScreen() {
   };
 
   const modifier = (modif: (l: SeanceLog) => SeanceLog) => majLog(cle, log, modif);
+  // Records des autres séances : pour savoir si une série en bat un.
+  const recordsAvant = recordsExercices(programme, logs, cle);
+  const fr = (n: number) => n.toLocaleString('fr-FR');
+  // Meilleure charge validée aujourd'hui sur un exercice.
+  const meilleureDuJour = (i: number, saufSerie?: number) =>
+    Math.max(0, ...(log.series[i] ?? []).filter((x, k) => x.fait && k !== saufSerie).map((x) => x.poids ?? 0));
+  const recordsBattus = seance.exercices
+    .map((ex, i) => ({ ex, ancien: recordsAvant.get(ex.nom), jour: meilleureDuJour(i) }))
+    .filter((r) => r.ancien && r.jour > r.ancien.charge);
 
   function majSerie(indexExo: number, indexSerie: number, modif: Partial<SerieLog>) {
     modifier((l) => {
@@ -104,6 +130,12 @@ export default function SeanceScreen() {
       return { ...l, debut: l.debut ?? maintenant, derniereActivite: maintenant, series: { ...l.series, [indexExo]: series } };
     });
     if (fait) setRepos({ finA: Date.now() + ex.repos * 1000, total: ex.repos, ensuite: prochaineSerie(indexExo, indexSerie) });
+    // Nouveau record : plus lourd que toutes les autres séances, et que les séries déjà faites aujourd'hui.
+    const poids = log.series[indexExo][indexSerie].poids ?? 0;
+    const ancien = recordsAvant.get(ex.nom);
+    if (fait && ancien && poids > ancien.charge && poids > meilleureDuJour(indexExo, indexSerie)) {
+      setFete({ nom: ex.nom, charge: poids, ancien: ancien.charge });
+    }
   }
 
   // Texte "Ensuite" du chrono : la prochaine série pas encore validée.
@@ -212,6 +244,21 @@ export default function SeanceScreen() {
           </Text>
         </View>
         {log.terminee && <Text style={styles.terminee}>Séance terminée et enregistrée</Text>}
+        {recordsBattus.length > 0 && (
+          <Card style={styles.carteRecords}>
+            <View style={styles.recordsEntete}>
+              <Ionicons name="trophy-outline" size={18} color={Colors.accent} />
+              <Text style={styles.recordsTitre}>
+                {recordsBattus.length} record{recordsBattus.length > 1 ? 's' : ''} battu{recordsBattus.length > 1 ? 's' : ''} aujourd’hui
+              </Text>
+            </View>
+            {recordsBattus.map((r) => (
+              <Text key={r.ex.nom} style={styles.objectif}>
+                {r.ex.nom} : {fr(r.jour)} kg (avant {fr(r.ancien!.charge)} kg)
+              </Text>
+            ))}
+          </Card>
+        )}
         {decharge && (
           <Card style={styles.decharge}>
             <Text style={styles.dechargeTitre}>Semaine de décharge</Text>
@@ -272,6 +319,14 @@ export default function SeanceScreen() {
               )}
               {ex.conseil ? <Text style={styles.conseil}>{ex.conseil}</Text> : null}
               {suggestion && !log.terminee && <ConseilCharge suggestion={suggestion} />}
+              {recordsAvant.get(ex.nom) && (
+                <View style={styles.ligneRecord}>
+                  <Ionicons name="trophy-outline" size={13} color={Colors.textSecondary} />
+                  <Text style={styles.ligneRecordTexte}>
+                    Ton record : {fr(recordsAvant.get(ex.nom)!.charge)} kg × {recordsAvant.get(ex.nom)!.reps}
+                  </Text>
+                </View>
+              )}
 
               <View style={{ gap: 6, marginTop: Spacing.md }}>
               {series.map((serie, j) => (
@@ -298,6 +353,11 @@ export default function SeanceScreen() {
             </Card>
           );
         })}
+
+        <CarteRessenti
+          ressenti={log.ressenti ?? {}}
+          onChange={(modif) => modifier((l) => ({ ...l, ressenti: { ...l.ressenti, ...modif } }))}
+        />
 
         {!log.terminee && <Bouton titre="Terminer la séance" onPress={terminer} />}
       </ScrollView>
@@ -326,6 +386,20 @@ export default function SeanceScreen() {
         </View>
       </Modal>
 
+      {fete && (
+        <Pressable onPress={() => setFete(null)} style={styles.fete} accessibilityRole="alert">
+          <View style={styles.feteIcone}>
+            <Ionicons name="trophy" size={22} color="#141210" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.feteTitre}>Nouveau record !</Text>
+            <Text style={styles.feteTexte}>
+              {fete.nom} : {fr(fete.charge)} kg (avant {fr(fete.ancien)} kg)
+            </Text>
+          </View>
+        </Pressable>
+      )}
+
       {repos && (
         <RestTimer
           finA={repos.finA}
@@ -334,6 +408,76 @@ export default function SeanceScreen() {
           onChange={(finA) => setRepos(finA ? { ...repos, finA } : null)}
         />
       )}
+    </View>
+  );
+}
+
+// Ressenti de la séance : forme, sommeil, douleur et une note libre.
+// Utile pour comprendre une baisse de forme au moment du bilan.
+const FORMES = ['Épuisé', 'Fatigué', 'Correct', 'Bien', 'Au top'];
+const SOMMEILS = ['Mauvais', 'Moyen', 'Bon'];
+const DOULEURS = ['Aucune', 'Légère', 'Forte'];
+
+function CarteRessenti({ ressenti, onChange }: { ressenti: Ressenti; onChange: (modif: Partial<Ressenti>) => void }) {
+  // La note est gardée ici pendant la saisie, et enregistrée quand tu quittes le champ.
+  const [note, setNote] = useState(ressenti.note ?? '');
+  useEffect(() => setNote(ressenti.note ?? ''), [ressenti.note]);
+  return (
+    <Card style={styles.ressenti}>
+      <Text style={styles.ressentiTitre}>Ton ressenti</Text>
+      <Text style={styles.objectif}>Facultatif. Tu le retrouves dans le Bilan.</Text>
+      <Pastilles label="Forme" options={FORMES} valeur={ressenti.forme} onChange={(v) => onChange({ forme: v as Ressenti['forme'] })} />
+      <Pastilles label="Sommeil" options={SOMMEILS} valeur={ressenti.sommeil} onChange={(v) => onChange({ sommeil: v as Ressenti['sommeil'] })} />
+      <Pastilles
+        label="Douleur"
+        options={DOULEURS}
+        depart={0}
+        valeur={ressenti.douleur}
+        onChange={(v) => onChange({ douleur: v as Ressenti['douleur'] })}
+      />
+      <Text style={styles.pastillesLabel}>Note</Text>
+      <TextInput
+        value={note}
+        onChangeText={setNote}
+        onBlur={() => note !== (ressenti.note ?? '') && onChange({ note: note.trim() || undefined })}
+        placeholder="Ex : épaule gauche sensible, grosse journée de boulot…"
+        placeholderTextColor="#5E6168"
+        multiline
+        style={styles.noteChamp}
+      />
+    </Card>
+  );
+}
+
+// Rangée de pastilles numérotées à partir de « depart » (1 par défaut).
+// Toucher la pastille déjà choisie l'enlève.
+function Pastilles({
+  label,
+  options,
+  valeur,
+  onChange,
+  depart = 1,
+}: {
+  label: string;
+  options: string[];
+  valeur?: number;
+  onChange: (v: number | undefined) => void;
+  depart?: number;
+}) {
+  return (
+    <View>
+      <Text style={styles.pastillesLabel}>{label}</Text>
+      <View style={styles.pastilles}>
+        {options.map((texte, k) => {
+          const v = k + depart;
+          const actif = valeur === v;
+          return (
+            <Pressable key={texte} onPress={() => onChange(actif ? undefined : v)} style={[styles.pastille, actif && styles.pastilleActive]}>
+              <Text style={[styles.pastilleTexte, actif && styles.pastilleTexteActif]}>{texte}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -435,6 +579,49 @@ function LigneSerie({
 }
 
 const styles = StyleSheet.create({
+  carteRecords: { gap: 4, marginBottom: Spacing.md, borderColor: Colors.accent },
+  recordsEntete: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  recordsTitre: { color: Colors.text, fontSize: 16, fontWeight: '500' },
+  ligneRecord: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  ligneRecordTexte: { color: Colors.textSecondary, fontSize: 13 },
+  fete: {
+    position: 'absolute',
+    top: Spacing.md,
+    left: Spacing.md,
+    right: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 20,
+    backgroundColor: '#1E1714',
+    borderWidth: 1,
+    borderColor: Colors.accent,
+    shadowColor: '#000',
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  feteIcone: { width: 42, height: 42, borderRadius: 21, backgroundColor: Colors.accent, alignItems: 'center', justifyContent: 'center' },
+  feteTitre: { color: Colors.accent, fontSize: 16, fontWeight: '600' },
+  feteTexte: { color: Colors.text, fontSize: 14, marginTop: 2 },
+  ressenti: { gap: Spacing.sm, marginBottom: Spacing.md },
+  ressentiTitre: { color: Colors.text, fontSize: 18, fontWeight: '500' },
+  pastillesLabel: { color: Colors.textSecondary, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', marginTop: Spacing.sm, marginBottom: 6 },
+  pastilles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  pastille: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: Colors.border },
+  pastilleActive: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  pastilleTexte: { color: Colors.text, fontSize: 14 },
+  pastilleTexteActif: { color: '#141210', fontWeight: '500' },
+  noteChamp: {
+    minHeight: 70,
+    color: Colors.text,
+    fontSize: 15,
+    padding: 12,
+    borderRadius: Radius.sm,
+    backgroundColor: Colors.cardActive,
+    textAlignVertical: 'top',
+  },
   page: { padding: Spacing.md, paddingBottom: Spacing.xl },
   segments: { flexDirection: 'row', gap: 4, marginTop: Spacing.md },
   segment: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.1)' },
