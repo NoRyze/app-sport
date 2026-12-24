@@ -392,3 +392,29 @@ export function seancesDuJour(programme: Program, logs: Record<string, SeanceLog
   }
   return resultat;
 }
+
+// ---------- Séries d'échauffement ----------
+// Calculées à partir de la charge de travail du jour (la charge suggérée, qui
+// suit déjà tes semaines précédentes, ou celle que tu as tapée dans la 1re série).
+// Seulement pour les exercices assez lourds, hors isolation et poids du corps.
+// Rien n'est enregistré : ce sont des repères, elles ne comptent pas dans le tonnage.
+
+export type SerieEchauffement = { pourcent: number; charge: number; reps: number };
+
+export function echauffement(nomExercice: string, chargeTravail: number | null): SerieEchauffement[] {
+  const fiche = ficheExercice(nomExercice);
+  if (!chargeTravail || !fiche || fiche.poidsDuCorps) return [];
+  const isolation = /curl|biceps|triceps|élévation|elevation|extension|mollet|crunch|oiseau|écarté|ecarte|pec deck|face pull|leg curl/i.test(
+    nomExercice,
+  );
+  if (isolation || chargeTravail < 20) return [];
+  const m = fiche.materiel.toLowerCase();
+  const barre = /barre olympique|smith/.test(m);
+  const cran = /haltère/.test(m) ? 1 : 2.5;
+  const arrondir = (kg: number) => Math.max(barre ? 20 : cran, Math.round(kg / cran) * cran);
+  // Charge moyenne (20 à 40 kg) : 2 séries suffisent ; plus lourd : 3 séries.
+  const paliers = chargeTravail < 40 ? [{ p: 50, r: 8 }, { p: 75, r: 4 }] : [{ p: 50, r: 8 }, { p: 70, r: 5 }, { p: 85, r: 3 }];
+  const series = paliers.map(({ p, r }) => ({ pourcent: p, charge: arrondir((chargeTravail * p) / 100), reps: r }));
+  // Pas deux fois la même charge, et jamais la charge de travail elle-même.
+  return series.filter((s, k) => s.charge < chargeTravail && (k === 0 || s.charge > series[k - 1].charge));
+}

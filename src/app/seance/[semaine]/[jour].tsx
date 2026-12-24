@@ -18,6 +18,7 @@ import { ficheExercice, imagesExercice } from '@/lib/exercices';
 import {
   calories,
   dureeMinutes,
+  echauffement,
   estDecharge,
   formatDuree,
   formatTonnage,
@@ -27,7 +28,7 @@ import {
   tonnageSeance,
 } from '@/lib/stats';
 import { useApp } from '@/lib/store';
-import type { Suggestion } from '@/lib/stats';
+import type { SerieEchauffement, Suggestion } from '@/lib/stats';
 import { cleSeance, type Exercise, type Ressenti, type SeanceLog, type SerieLog } from '@/lib/types';
 
 function formatRepos(secondes: number) {
@@ -347,6 +348,20 @@ export default function SeanceScreen() {
                 </View>
               )}
 
+              {/* Échauffement : avant la 1re série validée. Exercice jamais fait : on te laisse découvrir. */}
+              {!log.terminee && !series.some((x) => x.fait) && fiche && !fiche.poidsDuCorps &&
+                (recordsAvant.get(ex.nom) || suggestion ? (
+                  <Echauffement series={echauffement(ex.nom, series[0]?.poids ?? suggestion?.charge ?? null)} charge={series[0]?.poids ?? suggestion?.charge ?? 0} />
+                ) : (
+                  <View style={styles.decouverte}>
+                    <Ionicons name="compass-outline" size={16} color={Colors.accent} />
+                    <Text style={styles.decouverteTexte}>
+                      Première fois : commence léger et essaie plusieurs charges pour découvrir le mouvement. Note la
+                      charge de chaque série : la prochaine fois, l’app calculera ta charge et ton échauffement.
+                    </Text>
+                  </View>
+                ))}
+
               <View style={{ gap: 6, marginTop: Spacing.md }}>
               {series.map((serie, j) => (
                 <LigneSerie
@@ -433,6 +448,40 @@ export default function SeanceScreen() {
           onChange={(finA) => setRepos(finA ? { ...repos, finA } : null)}
         />
       )}
+    </View>
+  );
+}
+
+// Séries d'échauffement (repères à cocher, non enregistrés).
+function Echauffement({ series, charge }: { series: SerieEchauffement[]; charge: number }) {
+  const [faites, setFaites] = useState<number[]>([]);
+  if (!series.length) return null;
+  const fr = (n: number) => n.toLocaleString('fr-FR');
+  return (
+    <View style={styles.echauffement}>
+      <Text style={styles.echauffementTitre}>
+        Échauffement avant {fr(charge)} kg
+      </Text>
+      <View style={styles.pastilles}>
+        {series.map((s, k) => {
+          const fait = faites.includes(k);
+          return (
+            <Pressable
+              key={k}
+              onPress={() => setFaites(fait ? faites.filter((x) => x !== k) : [...faites, k])}
+              style={[styles.echauffementSerie, fait && styles.echauffementFait]}
+              accessibilityLabel={`Échauffement ${k + 1} : ${fr(s.charge)} kg, ${s.reps} répétitions`}>
+              <Text style={[styles.echauffementCharge, fait && styles.echauffementTexteFait]}>
+                {fr(s.charge)} kg
+              </Text>
+              <Text style={[styles.echauffementPct, fait && styles.echauffementTexteFait]}>
+                × {s.reps} · {s.pourcent} %
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={styles.echauffementAide}>Repos court (1 min). Elles ne comptent pas dans ton tonnage.</Text>
     </View>
   );
 }
@@ -604,6 +653,16 @@ function LigneSerie({
 }
 
 const styles = StyleSheet.create({
+  echauffement: { marginTop: Spacing.md, padding: 12, borderRadius: Radius.sm, backgroundColor: 'rgba(255,255,255,0.03)', gap: 8 },
+  echauffementTitre: { color: Colors.textSecondary, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
+  echauffementSerie: { flexGrow: 1, flexBasis: '28%', paddingVertical: 8, paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, alignItems: 'center' },
+  echauffementFait: { backgroundColor: Colors.accent, borderColor: Colors.accent },
+  echauffementCharge: { color: Colors.text, fontSize: 15, fontWeight: '500' },
+  echauffementPct: { color: Colors.textSecondary, fontSize: 11, marginTop: 2 },
+  echauffementTexteFait: { color: '#141210' },
+  echauffementAide: { color: Colors.textSecondary, fontSize: 12 },
+  decouverte: { flexDirection: 'row', gap: 8, marginTop: Spacing.md, padding: 12, borderRadius: Radius.sm, backgroundColor: 'rgba(255,255,255,0.03)' },
+  decouverteTexte: { flex: 1, color: Colors.textSecondary, fontSize: 13, lineHeight: 18 },
   annuler: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: Spacing.md },
   annulerTexte: { color: Colors.textSecondary, fontSize: 14 },
   carteRecords: { gap: 4, marginBottom: Spacing.md, borderColor: Colors.accent },
