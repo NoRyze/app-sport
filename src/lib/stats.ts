@@ -75,6 +75,116 @@ export function derniereCharge(programme: Program, logs: Record<string, SeanceLo
   return resultat;
 }
 
+// ---------- Charge suggérée pour la prochaine séance ----------
+// Méthode de la « double progression » : on reste à la même charge tant qu'on
+// n'atteint pas le haut de la fourchette de reps sur toutes les séries, puis on
+// monte d'un cran. Si on reste sous la fourchette deux séances de suite, on
+// propose de baisser un peu. En décharge, on allège d'environ 15 %.
+
+export type Suggestion = {
+  charge: number;
+  ecart: number; // différence avec la dernière charge (+2,5, 0, -2,5...)
+  raison: string; // phrase courte affichée sous l'exercice
+};
+
+// "8-10" -> { min: 8, max: 10 } ; "12" -> { min: 12, max: 12 } ; "30 s" -> null (exercice au temps).
+export function fourchetteReps(texte: string): { min: number; max: number } | null {
+  if (/\d\s*(s|sec|min)\b/i.test(texte)) return null;
+  const nombres = (texte.match(/\d+/g) ?? []).map(Number).filter((n) => n > 0);
+  if (!nombres.length) return null;
+  return { min: Math.min(...nombres), max: Math.max(...nombres) };
+}
+
+// Semaines où l'on peut monter un peu plus vite (force, intensification, pic).
+export const estSemaineIntense = (semaine: Week | undefined) => /intensif|force|pic/i.test(semaine?.theme ?? '');
+
+// Cran de progression : +5 kg pour les jambes et le dos (gros muscles),
+// +2,5 kg pour le haut du corps. Plus petit pour les charges légères (haltères).
+export function pasProgression(nomExercice: string, charge: number) {
+  const fiche = ficheExercice(nomExercice);
+  const isolation = /curl|biceps|triceps|élévation|elevation|extension|mollet|crunch/i.test(nomExercice);
+  const grosMuscle = !isolation && (fiche?.groupe === 'Jambes' || fiche?.groupe === 'Dos, biceps');
+  if (charge < 20) return grosMuscle ? 2 : 1;
+  return grosMuscle ? 5 : 2.5;
+}
+
+type Perf = { charge: number; reps: number[]; fourchette: { min: number; max: number } | null };
+
+// Les dernières séances (hors décharge) où l'exercice a été fait, la plus récente en premier.
+function performances(programme: Program, logs: Record<string, SeanceLog>, nomExercice: string, avant: string): Perf[] {
+  const perfs: Perf[] = [];
+  for (const semaine of programme.semaines) {
+    for (const seance of semaine.sessions) {
+      const cle = cleSeance(semaine.numero, seance.jour);
+      if (cle === avant) return perfs.reverse();
+      const log = logs[cle];
+      if (!log || estDecharge(semaine)) continue;
+      seance.exercices.forEach((ex, i) => {
+        if (ex.nom !== nomExercice) return;
+        const faites = (log.series[i] ?? []).filter((s) => s.fait && s.poids != null);
+        if (!faites.length) return;
+        perfs.push({
+          charge: faites[faites.length - 1].poids!,
+          reps: faites.map((s) => s.reps ?? 0),
+          fourchette: fourchetteReps(ex.reps),
+        });
+      });
+    }
+  }
+  return perfs.reverse();
+}
+
+const arrondir = (n: number) => Math.round(n * 10) / 10;
+
+export function suggererCharge(
+  programme: Program,
+  logs: Record<string, SeanceLog>,
+  nomExercice: string,
+  avant: string,
+  semaine: Week | undefined,
+): Suggestion | null {
+  const perfs = performances(programme, logs, nomExercice, avant);
+  const derniere = perfs[0];
+  if (!derniere) return null;
+  const charge = derniere.charge;
+
+  if (estDecharge(semaine)) {
+    const allegee = chargeDecharge(charge);
+    return { charge: allegee, ecart: arrondir(allegee - charge), raison: 'Semaine de décharge : environ 15 % plus léger.' };
+  }
+
+  // Exercice au temps, ou sans charge (poids du corps sans lest) : on garde la charge.
+  const f = derniere.fourchette;
+  if (!f || charge <= 0) return { charge, ecart: 0, raison: 'Même charge que la dernière fois.' };
+
+  const pas = pasProgression(nomExercice, charge);
+  const intense = estSemaineIntense(semaine);
+  const toutesAuSommet = derniere.reps.every((r) => r >= f.max);
+  // En semaine intense, on monte dès qu'il ne manque qu'une rep sur chaque série.
+  const presqueAuSommet = f.max > f.min && derniere.reps.every((r) => r >= f.max - 1);
+  const sousFourchette = (p: Perf | undefined) =>
+    !!p && p.charge === charge && !!p.fourchette && p.reps.filter((r) => r < p.fourchette!.min).length * 2 > p.reps.length;
+
+  if (toutesAuSommet || (intense && presqueAuSommet)) {
+    return {
+      charge: arrondir(charge + pas),
+      ecart: pas,
+      raison: toutesAuSommet
+        ? `Tu as fait ${f.max} reps sur toutes les séries : on monte.`
+        : 'Semaine intense et tu étais tout près du haut de la fourchette : on monte.',
+    };
+  }
+  if (sousFourchette(derniere) && sousFourchette(perfs[1])) {
+    const baisse = Math.min(pas, charge);
+    return {
+      charge: arrondir(charge - baisse),
+      ecart: -baisse,
+      raison: `Deux séances sous ${f.min} reps : on baisse un peu pour retrouver la bonne technique.`,
+    };
+  }
+  return { charge, ecart: 0, raison: 'Même charge, vise 1 rep de plus par série.' };
+}
+
 export type ProgressionExercice = {
   nom: string;
   debut: number; // meilleur 1RM estimé lors de la 1re séance

@@ -14,8 +14,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Bouton, Card, Halo, Surtitre, Texte, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { ficheExercice, imagesExercice } from '@/lib/exercices';
-import { calories, chargeDecharge, derniereCharge, dureeMinutes, estDecharge, formatDuree, formatTonnage, seriesFaites, tonnageSeance } from '@/lib/stats';
+import { calories, dureeMinutes, estDecharge, formatDuree, formatTonnage, seriesFaites, suggererCharge, tonnageSeance } from '@/lib/stats';
 import { useApp } from '@/lib/store';
+import type { Suggestion } from '@/lib/stats';
 import { cleSeance, type Exercise, type SeanceLog, type SerieLog } from '@/lib/types';
 
 function formatRepos(secondes: number) {
@@ -67,14 +68,12 @@ export default function SeanceScreen() {
   }
 
   // Si la séance n'a jamais été ouverte, on prépare des séries vides
-  // pré-remplies avec la dernière charge utilisée sur le même exercice.
+  // pré-remplies avec la charge suggérée (double progression, ou -15 % en décharge).
   const log: SeanceLog = logs[cle] ?? {
     terminee: false,
     series: Object.fromEntries(
       seance.exercices.map((ex, i) => {
-        const derniere = derniereCharge(programme, logs, ex.nom, cle);
-        // En décharge : charge d'avant allégée d'environ 15 %.
-        const charge = derniere != null && decharge ? chargeDecharge(derniere) : derniere;
+        const charge = suggererCharge(programme, logs, ex.nom, cle, semaineProg)?.charge ?? null;
         return [i, Array.from({ length: ex.series }, () => ({ poids: charge, reps: null, fait: false }))];
       }),
     ),
@@ -174,13 +173,6 @@ export default function SeanceScreen() {
     setRemplacement(null);
   }
 
-  function conseilDecharge(nom: string) {
-    const derniere: number | null = derniereCharge(programme!, logs, nom, cle);
-    if (!derniere) return null;
-    const fr = (n: number) => n.toLocaleString('fr-FR');
-    return `Charge conseillée : ${fr(chargeDecharge(derniere))} kg (au lieu de ${fr(derniere)} kg)`;
-  }
-
   const totalSeries = seance.exercices.reduce((n, _, i) => n + (log.series[i]?.length ?? 0), 0);
   const tonnage = tonnageSeance(seance, log, profil.poids);
   const minutes = dureeMinutes(log);
@@ -250,7 +242,7 @@ export default function SeanceScreen() {
               </Pressable>
             );
           }
-          const derniere: number | null = derniereCharge(programme, logs, ex.nom, cle);
+          const suggestion = suggererCharge(programme, logs, ex.nom, cle, semaineProg);
           const serieActive = i === enCours ? series.findIndex((x) => !x.fait) : -1;
           return (
             <Card key={`${ex.nom}-${i}`} style={i === enCours ? styles.carteEnCours : undefined}>
@@ -277,13 +269,8 @@ export default function SeanceScreen() {
                   <Text style={styles.remplacerTexte}>⇄ Remplacer l’exercice</Text>
                 </Pressable>
               )}
-              {decharge && conseilDecharge(ex.nom) && (
-                <Text style={styles.conseil}>{conseilDecharge(ex.nom)}</Text>
-              )}
               {ex.conseil ? <Text style={styles.conseil}>{ex.conseil}</Text> : null}
-              {derniere != null && !decharge && (
-                <Text style={styles.conseil}>Dernière fois : {derniere.toLocaleString('fr-FR')} kg</Text>
-              )}
+              {suggestion && !log.terminee && <ConseilCharge suggestion={suggestion} />}
 
               <View style={{ gap: 6, marginTop: Spacing.md }}>
               {series.map((serie, j) => (
@@ -346,6 +333,25 @@ export default function SeanceScreen() {
           onChange={(finA) => setRepos(finA ? { ...repos, finA } : null)}
         />
       )}
+    </View>
+  );
+}
+
+// « Vise 42,5 kg (+2,5) » : la charge suggérée pour cette séance, et pourquoi.
+// C'est un conseil : la charge reste modifiable dans chaque série.
+function ConseilCharge({ suggestion }: { suggestion: Suggestion }) {
+  const fr = (n: number) => n.toLocaleString('fr-FR');
+  const ecart = suggestion.ecart === 0 ? '' : ` (${suggestion.ecart > 0 ? '+' : '−'}${fr(Math.abs(suggestion.ecart))})`;
+  const couleur = suggestion.ecart > 0 ? Colors.accent : Colors.text;
+  return (
+    <View style={styles.vise}>
+      <Ionicons name={suggestion.ecart > 0 ? 'trending-up' : suggestion.ecart < 0 ? 'trending-down' : 'remove'} size={16} color={couleur} />
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.viseCharge, { color: couleur }]}>
+          Vise {fr(suggestion.charge)} kg{ecart}
+        </Text>
+        <Text style={styles.viseRaison}>{suggestion.raison}</Text>
+      </View>
     </View>
   );
 }
@@ -466,6 +472,9 @@ const styles = StyleSheet.create({
   nom: { color: Colors.text, fontSize: 17, fontWeight: '500' },
   objectif: { color: Colors.textSecondary, fontSize: 13, marginTop: 2 },
   voirFiche: { color: Colors.accent, fontSize: 13, fontWeight: '600', marginTop: 4 },
+  vise: { flexDirection: 'row', gap: Spacing.sm, alignItems: 'flex-start', marginTop: Spacing.sm, padding: 10, borderRadius: Radius.sm, backgroundColor: 'rgba(255,255,255,0.04)' },
+  viseCharge: { fontSize: 14, fontWeight: '600' },
+  viseRaison: { color: Colors.textSecondary, fontSize: 12, marginTop: 2, lineHeight: 17 },
   conseil: { color: Colors.textSecondary, fontSize: 13, marginTop: Spacing.sm, lineHeight: 19 },
   enteteSeries: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md, marginBottom: 4 },
   colonne: { color: Colors.textSecondary, fontSize: 11, fontWeight: '500', textTransform: 'uppercase', textAlign: 'center' },
