@@ -154,12 +154,14 @@ const POLYARTICULAIRES: Mouvement[] = [
   'tirageVertical',
 ];
 
+// Ordre des mouvements : les gros exercices d'abord, et on évite d'enchaîner deux
+// exercices qui fatiguent la même zone (ex : pecs, puis épaules latérales, puis pecs).
 type Modele = { nom: string; focus: string; mouvements: Mouvement[] };
 
 const FULL_A: Modele = {
   nom: 'Full body A',
   focus: 'Corps entier, accent jambes',
-  mouvements: ['squat', 'pousseeHorizontale', 'tirageHorizontal', 'fente', 'epaulesIsolation', 'gainage', 'biceps'],
+  mouvements: ['squat', 'pousseeHorizontale', 'tirageHorizontal', 'fente', 'epaulesIsolation', 'biceps', 'gainage'],
 };
 const FULL_B: Modele = {
   nom: 'Full body B',
@@ -174,7 +176,7 @@ const FULL_C: Modele = {
 const HAUT_A: Modele = {
   nom: 'Haut du corps A',
   focus: 'Pectoraux, dos, bras',
-  mouvements: ['pousseeHorizontale', 'tirageHorizontal', 'pousseeVerticale', 'tirageVertical', 'biceps', 'triceps', 'epaulesIsolation'],
+  mouvements: ['pousseeHorizontale', 'tirageHorizontal', 'pousseeVerticale', 'tirageVertical', 'triceps', 'biceps', 'epaulesIsolation'],
 };
 const BAS_A: Modele = {
   nom: 'Bas du corps A',
@@ -184,22 +186,24 @@ const BAS_A: Modele = {
 const HAUT_B: Modele = {
   nom: 'Haut du corps B',
   focus: 'Dos, épaules, bras',
-  mouvements: ['tirageVertical', 'pousseeVerticale', 'tirageHorizontal', 'pousseeHorizontale', 'epaulesIsolation', 'triceps', 'biceps'],
+  mouvements: ['tirageVertical', 'pousseeVerticale', 'tirageHorizontal', 'pousseeHorizontale', 'biceps', 'epaulesIsolation', 'triceps'],
 };
 const BAS_B: Modele = {
   nom: 'Bas du corps B',
   focus: 'Ischios, fessiers',
-  mouvements: ['charniere', 'fente', 'squat', 'mollets', 'gainage'],
+  mouvements: ['charniere', 'squat', 'mollets', 'fente', 'gainage'],
 };
 const PUSH: Modele = {
   nom: 'Push',
   focus: 'Pectoraux, épaules, triceps',
-  mouvements: ['pousseeHorizontale', 'pousseeVerticale', 'pousseeHorizontale', 'epaulesIsolation', 'triceps', 'triceps'],
+  // Pecs, puis épaules latérales (peu sollicitées au développé), puis à nouveau une poussée.
+  mouvements: ['pousseeHorizontale', 'epaulesIsolation', 'pousseeVerticale', 'gainage', 'pousseeHorizontale', 'triceps'],
 };
 const PULL: Modele = {
   nom: 'Pull',
   focus: 'Dos, biceps',
-  mouvements: ['tirageVertical', 'tirageHorizontal', 'charniere', 'epaulesIsolation', 'biceps', 'biceps'],
+  // Dos, puis chaîne arrière (le dos récupère), puis à nouveau du dos.
+  mouvements: ['tirageVertical', 'charniere', 'tirageHorizontal', 'biceps', 'epaulesIsolation', 'biceps'],
 };
 const LEGS: Modele = {
   nom: 'Legs',

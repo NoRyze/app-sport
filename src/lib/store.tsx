@@ -39,6 +39,7 @@ type AppState = {
   renommerExercice: (ancienNom: string, nouveauNom: string) => Promise<void>;
   // Remplace un exercice d'une séance ; partout = aussi dans la même séance des semaines suivantes
   remplacerExercice: (semaine: number, jour: number, index: number, nouveauNom: string, partout: boolean) => Promise<void>;
+  deplacerExercice: (semaine: number, jour: number, index: number, sens: -1 | 1) => Promise<void>;
   ajouterMesure: (mesure: Mesure) => Promise<void>;
   supprimerMesure: (id: string) => Promise<void>;
   // CrossFit
@@ -191,6 +192,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await Promise.all([saveProgram(nouveau), saveLogs(programme.id, logsMaj)]);
   }
 
+  // Change l'ordre d'un exercice dans une séance, et dans les mêmes séances des semaines
+  // suivantes. Les séries déjà notées suivent leur exercice ; les séances terminées ne bougent pas.
+  async function deplacerExercice(semaine: number, jour: number, index: number, sens: -1 | 1) {
+    if (!programme) return;
+    const actuelle = programme.semaines.find((s) => s.numero === semaine)?.sessions.find((s) => s.jour === jour);
+    const a = actuelle?.exercices[index];
+    const b = actuelle?.exercices[index + sens];
+    if (!a || !b) return;
+    const logsMaj = { ...logsRef.current };
+    const semaines = programme.semaines.map((w) => {
+      if (w.numero < semaine) return w;
+      return {
+        ...w,
+        sessions: w.sessions.map((s) => {
+          if (s.jour !== jour) return s;
+          const cle = cleSeance(w.numero, s.jour);
+          const log = logsMaj[cle];
+          if (log?.terminee) return s;
+          let i = index;
+          let j = index + sens;
+          if (w.numero !== semaine) {
+            // Semaines suivantes : on retrouve les deux exercices par leur nom.
+            i = s.exercices.findIndex((e) => e.nom === a.nom);
+            j = s.exercices.findIndex((e) => e.nom === b.nom);
+            if (i < 0 || j < 0 || Math.abs(i - j) !== 1) return s;
+          }
+          const exercices = [...s.exercices];
+          [exercices[i], exercices[j]] = [exercices[j], exercices[i]];
+          if (log) {
+            const series = { ...log.series };
+            const si = series[i];
+            const sj = series[j];
+            if (sj) series[i] = sj; else delete series[i];
+            if (si) series[j] = si; else delete series[j];
+            logsMaj[cle] = { ...log, series };
+          }
+          return { ...s, exercices };
+        }),
+      };
+    });
+    const nouveau: Program = { ...programme, semaines };
+    setProgramme(nouveau);
+    setLogs(logsMaj);
+    await Promise.all([saveProgram(nouveau), saveLogs(programme.id, logsMaj)]);
+  }
+
   async function ajouterMesure(mesure: Mesure) {
     const nouvelles = [...mesures, mesure].sort((a, b) => a.date.localeCompare(b.date));
     setMesures(nouvelles);
@@ -237,6 +284,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         effacerLog,
         renommerExercice,
         remplacerExercice,
+        deplacerExercice,
         ajouterMesure,
         supprimerMesure,
         programmeCF,

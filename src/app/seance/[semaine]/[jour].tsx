@@ -52,7 +52,7 @@ export default function SeanceScreen() {
   const semaine = Number(params.semaine);
   const jour = Number(params.jour);
   const cle = cleSeance(semaine, jour);
-  const { programme, logs, majLog, effacerLog, profil, remplacerExercice, renommerExercice } = useApp();
+  const { programme, logs, majLog, effacerLog, profil, remplacerExercice, renommerExercice, deplacerExercice } = useApp();
   const semaineProg = programme?.semaines.find((s) => s.numero === semaine);
   const seance = semaineProg?.sessions.find((s) => s.jour === jour);
   const decharge = estDecharge(semaineProg);
@@ -222,6 +222,12 @@ export default function SeanceScreen() {
     else setRemplacement({ index, nom });
   }
 
+  // Monte ou descend un exercice (ici et dans les semaines suivantes).
+  function deplacer(i: number, sens: -1 | 1) {
+    setOuverts(ouverts.map((k) => (k === i ? i + sens : k === i + sens ? i : k)));
+    deplacerExercice(semaine, jour, i, sens);
+  }
+
   function confirmerRemplacement(partout: boolean) {
     if (!remplacement) return;
     remplacerExercice(semaine, jour, remplacement.index, remplacement.nom, partout);
@@ -340,9 +346,22 @@ export default function SeanceScreen() {
                 </Pressable>
               </Link>
               {!log.terminee && (
-                <Pressable onPress={() => setARemplacer(i)} style={styles.remplacer} hitSlop={6}>
-                  <Text style={styles.remplacerTexte}>⇄ Remplacer l’exercice</Text>
-                </Pressable>
+                <View style={styles.actionsExo}>
+                  <Pressable onPress={() => setARemplacer(i)} style={styles.remplacer} hitSlop={6}>
+                    <Text style={styles.remplacerTexte}>⇄ Remplacer l’exercice</Text>
+                  </Pressable>
+                  <View style={{ flex: 1 }} />
+                  {i > 0 && (
+                    <Pressable onPress={() => deplacer(i, -1)} style={styles.ordre} hitSlop={6} accessibilityLabel="Faire plus tôt">
+                      <Ionicons name="arrow-up" size={16} color={Colors.textSecondary} />
+                    </Pressable>
+                  )}
+                  {i < seance.exercices.length - 1 && (
+                    <Pressable onPress={() => deplacer(i, 1)} style={styles.ordre} hitSlop={6} accessibilityLabel="Faire plus tard">
+                      <Ionicons name="arrow-down" size={16} color={Colors.textSecondary} />
+                    </Pressable>
+                  )}
+                </View>
               )}
               {ex.conseil ? <Text style={styles.conseil}>{ex.conseil}</Text> : null}
               {suggestion && !log.terminee && <ConseilCharge suggestion={suggestion} />}
@@ -806,7 +825,9 @@ const styles = StyleSheet.create({
   ajouter: { alignItems: 'center', paddingTop: Spacing.sm },
   decharge: { borderColor: Colors.success, marginBottom: Spacing.md },
   dechargeTitre: { color: Colors.success, fontWeight: '600', fontSize: 15, marginBottom: 4 },
-  remplacer: { alignSelf: 'flex-start', marginTop: Spacing.sm },
+  remplacer: { alignSelf: 'flex-start' },
+  actionsExo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.sm },
+  ordre: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
   remplacerTexte: { color: Colors.textSecondary, fontSize: 13, fontWeight: '500' },
   voile: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: Spacing.lg },
   fenetre: {
