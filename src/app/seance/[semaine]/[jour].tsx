@@ -17,6 +17,7 @@ import { animationExercice } from '@/lib/animations';
 import { ficheExercice, imagesExercice } from '@/lib/exercices';
 import {
   calories,
+  arrondirSalle,
   dureeMinutes,
   echauffement,
   estDecharge,
@@ -52,7 +53,7 @@ export default function SeanceScreen() {
   const semaine = Number(params.semaine);
   const jour = Number(params.jour);
   const cle = cleSeance(semaine, jour);
-  const { programme, logs, majLog, effacerLog, profil, remplacerExercice, renommerExercice, deplacerExercice } = useApp();
+  const { programme, logs, majLog, effacerLog, profil, remplacerExercice, renommerExercice, deplacerExercice, lierExercice } = useApp();
   const semaineProg = programme?.semaines.find((s) => s.numero === semaine);
   const seance = semaineProg?.sessions.find((s) => s.jour === jour);
   const decharge = estDecharge(semaineProg);
@@ -64,6 +65,13 @@ export default function SeanceScreen() {
   const [aRemplacer, setARemplacer] = useState<number | null>(null);
   const [remplacement, setRemplacement] = useState<{ index: number; nom: string } | null>(null);
   const [, setTick] = useState(0);
+  // Superset ou drop set : on enchaîne sans repos, avec un petit rappel de la suite.
+  const [enchaine, setEnchaine] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enchaine) return;
+    const id = setTimeout(() => setEnchaine(null), 5000);
+    return () => clearTimeout(id);
+  }, [enchaine]);
   // Bandeau « Nouveau record » affiché quelques secondes.
   const [fete, setFete] = useState<{ nom: string; charge: number; ancien: number } | null>(null);
   useEffect(() => {
@@ -130,7 +138,16 @@ export default function SeanceScreen() {
       }
       return { ...l, debut: l.debut ?? maintenant, derniereActivite: maintenant, series: { ...l.series, [indexExo]: series } };
     });
-    if (fait) setRepos({ finA: Date.now() + ex.repos * 1000, total: ex.repos, ensuite: prochaineSerie(indexExo, indexSerie) });
+    if (fait) {
+      const suite = suiteSansRepos(indexExo, indexSerie);
+      if (suite) {
+        setRepos(null);
+        setEnchaine(suite);
+      } else {
+        setEnchaine(null);
+        setRepos({ finA: Date.now() + ex.repos * 1000, total: ex.repos, ensuite: prochaineSerie(indexExo, indexSerie) });
+      }
+    }
     // Nouveau record : plus lourd que toutes les autres séances, et que les séries déjà faites aujourd'hui.
     const poids = log.series[indexExo][indexSerie].poids ?? 0;
     const ancien = recordsAvant.get(ex.nom);
@@ -139,12 +156,32 @@ export default function SeanceScreen() {
     }
   }
 
+  // Drop set qui suit, ou exercice lié en superset : la suite se fait sans repos.
+  function suiteSansRepos(indexExo: number, indexSerie: number): string | null {
+    const series = log.series[indexExo] ?? [];
+    const prochaine = series[indexSerie + 1];
+    if (prochaine?.drop && !prochaine.fait)
+      return `Drop set : baisse à ${prochaine.poids != null ? `${fr(prochaine.poids)} kg` : 'une charge plus légère'} et repars jusqu’à l’échec`;
+    const ex = seance!.exercices[indexExo];
+    // 1er exercice du superset : on enchaîne sur le 2e.
+    if (ex.superset) {
+      const k = indexExo + 1;
+      const s2 = (log.series[k] ?? []).findIndex((x) => !x.fait);
+      if (s2 >= 0) return `Superset : enchaîne ${seance!.exercices[k].nom}, série ${s2 + 1}`;
+    }
+    return null;
+  }
+
   // Texte "Ensuite" du chrono : la prochaine série pas encore validée.
   function prochaineSerie(indexExo: number, indexSerie: number) {
     const fr = (n: number) => n.toLocaleString('fr-FR');
     const series = log.series[indexExo] ?? [];
     const suivante = series.findIndex((x, k) => k > indexSerie && !x.fait);
     const ex = seance!.exercices[indexExo];
+    // 2e exercice d'un superset : après le repos, on revient au 1er.
+    const precedent = seance!.exercices[indexExo - 1];
+    const sA = precedent?.superset ? (log.series[indexExo - 1] ?? []).findIndex((x) => !x.fait) : -1;
+    if (sA >= 0) return `${precedent.nom} · série ${sA + 1}`;
     if (suivante >= 0) {
       const poids = series[suivante].poids ?? series[indexSerie].poids;
       return `Série ${suivante + 1} · ${poids != null ? `${fr(poids)} kg × ` : ''}${ex.reps}`;
@@ -153,14 +190,17 @@ export default function SeanceScreen() {
     return exoSuivant >= 0 ? `${seance!.exercices[exoSuivant].nom} · ${seance!.exercices[exoSuivant].series} × ${seance!.exercices[exoSuivant].reps}` : 'Dernière série, bravo !';
   }
 
-  function ajouterSerie(indexExo: number) {
+  // Drop set : charge baissée d'environ 20 %, à faire juste après la série précédente.
+  function ajouterSerie(indexExo: number, drop = false) {
+    const nom = seance!.exercices[indexExo].nom;
     modifier((l) => {
       const series = l.series[indexExo] ?? [];
       const derniere = series[series.length - 1];
-      return {
-        ...l,
-        series: { ...l.series, [indexExo]: [...series, { poids: derniere?.poids ?? null, reps: null, fait: false }] },
-      };
+      const poids = derniere?.poids ?? null;
+      const nouvelle: SerieLog = drop
+        ? { poids: poids != null ? arrondirSalle(nom, poids * 0.8) : null, reps: null, fait: false, drop: true }
+        : { poids, reps: null, fait: false };
+      return { ...l, series: { ...l.series, [indexExo]: [...series, nouvelle] } };
     });
   }
 
@@ -327,6 +367,16 @@ export default function SeanceScreen() {
           const serieActive = i === enCours ? series.findIndex((x) => !x.fait) : -1;
           return (
             <Card key={`${ex.nom}-${i}`} style={i === enCours ? styles.carteEnCours : undefined}>
+              {(ex.superset || seance.exercices[i - 1]?.superset) && (
+                <View style={styles.supersetTag}>
+                  <Ionicons name="link" size={12} color={Colors.accent} />
+                  <Text style={styles.supersetTexte}>
+                    {ex.superset
+                      ? `Superset avec ${seance.exercices[i + 1].nom} : enchaîne sans repos`
+                      : `Superset avec ${seance.exercices[i - 1].nom} : repos après cet exercice`}
+                  </Text>
+                </View>
+              )}
               <Link href={{ pathname: '/exercice/[nom]', params: { nom: ex.nom } }} asChild>
                 <Pressable style={styles.entete}>
                   {vignette ? (
@@ -351,6 +401,15 @@ export default function SeanceScreen() {
                     <Text style={styles.remplacerTexte}>⇄ Remplacer l’exercice</Text>
                   </Pressable>
                   <View style={{ flex: 1 }} />
+                  {i < seance.exercices.length - 1 && (
+                    <Pressable
+                      onPress={() => lierExercice(semaine, jour, i, !ex.superset)}
+                      style={[styles.ordre, ex.superset && { backgroundColor: Colors.accent }]}
+                      hitSlop={6}
+                      accessibilityLabel={ex.superset ? 'Retirer le superset' : 'Faire en superset avec l’exercice suivant'}>
+                      <Ionicons name="link" size={16} color={ex.superset ? '#141210' : Colors.textSecondary} />
+                    </Pressable>
+                  )}
                   {i > 0 && (
                     <Pressable onPress={() => deplacer(i, -1)} style={styles.ordre} hitSlop={6} accessibilityLabel="Faire plus tôt">
                       <Ionicons name="arrow-up" size={16} color={Colors.textSecondary} />
@@ -393,6 +452,7 @@ export default function SeanceScreen() {
                 <LigneSerie
                   key={j}
                   numero={j + 1}
+                  libelle={serie.drop ? 'D' : String(series.slice(0, j + 1).filter((x) => !x.drop).length)}
                   serie={serie}
                   active={j === serieActive}
                   unite={fiche?.poidsDuCorps ? 'lest' : 'kg'}
@@ -407,9 +467,16 @@ export default function SeanceScreen() {
                   <Text style={styles.remplacerTexte}>Replier</Text>
                 </Pressable>
               )}
-              <Pressable onPress={() => ajouterSerie(i)} style={styles.ajouter}>
-                <Text style={styles.ajouterTexte}>+ Ajouter une série</Text>
-              </Pressable>
+              <View style={styles.boutonsSeries}>
+                <Pressable onPress={() => ajouterSerie(i)} style={styles.ajouter}>
+                  <Text style={styles.ajouterTexte}>+ Ajouter une série</Text>
+                </Pressable>
+                {!log.terminee && !fiche?.poidsDuCorps && (
+                  <Pressable onPress={() => ajouterSerie(i, true)} style={styles.ajouter}>
+                    <Text style={styles.ajouterTexte}>+ Drop set</Text>
+                  </Pressable>
+                )}
+              </View>
             </Card>
           );
         })}
@@ -478,6 +545,13 @@ export default function SeanceScreen() {
               {fete.nom} : {fr(fete.charge)} kg (avant {fr(fete.ancien)} kg)
             </Text>
           </View>
+        </Pressable>
+      )}
+
+      {enchaine && !repos && (
+        <Pressable onPress={() => setEnchaine(null)} style={styles.enchaine} accessibilityRole="alert">
+          <Ionicons name="flash" size={18} color={Colors.accent} />
+          <Text style={styles.enchaineTexte}>{enchaine}</Text>
         </Pressable>
       )}
 
@@ -629,6 +703,7 @@ function Resume({ label, valeur }: { label: string; valeur: string }) {
 // quand tu quittes le champ (ça évite de perdre "72," pendant la saisie).
 function LigneSerie({
   numero,
+  libelle,
   serie,
   active,
   unite,
@@ -637,6 +712,7 @@ function LigneSerie({
   onValider,
 }: {
   numero: number;
+  libelle: string; // numéro affiché, ou "D" pour un drop set
   serie: SerieLog;
   active: boolean;
   unite: string;
@@ -653,7 +729,7 @@ function LigneSerie({
 
   return (
     <View style={[styles.serie, serie.fait && styles.serieFaite, active && styles.serieActive]}>
-      <Text style={styles.serieNum}>{numero}</Text>
+      <Text style={[styles.serieNum, serie.drop && { color: Colors.accent, fontWeight: '700' }]}>{libelle}</Text>
       <View style={styles.case}>
         <TextInput
           value={poids}
@@ -826,6 +902,24 @@ const styles = StyleSheet.create({
   decharge: { borderColor: Colors.success, marginBottom: Spacing.md },
   dechargeTitre: { color: Colors.success, fontWeight: '600', fontSize: 15, marginBottom: 4 },
   remplacer: { alignSelf: 'flex-start' },
+  supersetTag: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.sm },
+  supersetTexte: { color: Colors.accent, fontSize: 12, fontWeight: '600', flex: 1 },
+  boutonsSeries: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.lg },
+  enchaine: {
+    position: 'absolute',
+    bottom: Spacing.lg,
+    left: Spacing.md,
+    right: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    borderRadius: 20,
+    backgroundColor: '#1E1714',
+    borderWidth: 1,
+    borderColor: Colors.accent,
+  },
+  enchaineTexte: { color: Colors.text, fontSize: 14, flex: 1, fontWeight: '500' },
   actionsExo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.sm },
   ordre: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
   remplacerTexte: { color: Colors.textSecondary, fontSize: 13, fontWeight: '500' },

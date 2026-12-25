@@ -77,7 +77,7 @@ export function derniereCharge(programme: Program, logs: Record<string, SeanceLo
       if (!log || estDecharge(semaine)) continue;
       seance.exercices.forEach((ex, i) => {
         if (ex.nom !== nomExercice) return;
-        const faites = (log.series[i] ?? []).filter((s) => s.fait && s.poids != null);
+        const faites = (log.series[i] ?? []).filter((s) => s.fait && s.poids != null && !s.drop); // un drop set ne compte pas pour la charge de travail
         if (faites.length) resultat = faites[faites.length - 1].poids;
       });
     }
@@ -132,7 +132,7 @@ function performances(programme: Program, logs: Record<string, SeanceLog>, nomEx
       if (!log || estDecharge(semaine)) continue;
       seance.exercices.forEach((ex, i) => {
         if (ex.nom !== nomExercice) return;
-        const faites = (log.series[i] ?? []).filter((s) => s.fait && s.poids != null);
+        const faites = (log.series[i] ?? []).filter((s) => s.fait && s.poids != null && !s.drop); // un drop set ne compte pas pour la charge de travail
         if (!faites.length) return;
         perfs.push({
           charge: faites[faites.length - 1].poids!,
@@ -428,4 +428,43 @@ export function echauffement(nomExercice: string, chargeTravail: number | null):
   const series = paliers.map(({ p, r }) => ({ pourcent: p, charge: arrondir((chargeTravail * p) / 100), reps: r }));
   // Pas deux fois la même charge, et jamais la charge de travail elle-même.
   return series.filter((s, k) => s.charge < chargeTravail && (k === 0 || s.charge > series[k - 1].charge));
+}
+
+// Historique d'un exercice, séance par séance (pour la courbe de progression).
+// Pour chaque séance : la meilleure série (1RM estimé le plus haut) et le volume.
+export type PointExercice = {
+  date: string;
+  semaine: number;
+  jour: number;
+  charge: number;
+  reps: number;
+  unRM: number; // force estimée (charge max théorique sur 1 répétition)
+  tonnage: number;
+  decharge: boolean;
+};
+
+export function historiqueExercice(programme: Program, logs: Record<string, SeanceLog>, nomExercice: string): PointExercice[] {
+  const points: PointExercice[] = [];
+  for (const semaine of programme.semaines) {
+    for (const seance of semaine.sessions) {
+      const log = logs[cleSeance(semaine.numero, seance.jour)];
+      if (!log?.debut) continue;
+      let meilleur: PointExercice | null = null;
+      let tonnage = 0;
+      seance.exercices.forEach((ex, i) => {
+        if (ex.nom !== nomExercice) return;
+        for (const s of log.series[i] ?? []) {
+          if (!s.fait || !s.poids || s.poids <= 0) continue;
+          const reps = s.reps ?? 1;
+          tonnage += s.poids * reps;
+          if (s.drop) continue; // un drop set n'est pas une série de force
+          const estime = unRM(s.poids, Math.min(reps, 12));
+          if (!meilleur || estime > meilleur.unRM)
+            meilleur = { date: log.debut!, semaine: semaine.numero, jour: seance.jour, charge: s.poids, reps, unRM: estime, tonnage: 0, decharge: estDecharge(semaine) };
+        }
+      });
+      if (meilleur) points.push({ ...(meilleur as PointExercice), tonnage });
+    }
+  }
+  return points.sort((a, b) => a.date.localeCompare(b.date));
 }

@@ -31,6 +31,7 @@ export type Exercise = {
   repos: number; // secondes
   intensite: string; // ex : "RPE 7" (effort ressenti sur 10)
   conseil?: string;
+  superset?: boolean; // ajouté le 25/12/2026 : enchaîné sans repos avec l'exercice suivant
 };
 
 export type Session = {
@@ -112,6 +113,7 @@ export type SerieLog = {
   poids: number | null; // kg (lest ajouté pour les exercices au poids du corps)
   reps: number | null;
   fait: boolean;
+  drop?: boolean; // ajouté le 25/12/2026 : drop set (charge baissée, enchaînée sans repos)
 };
 
 // Ressenti noté à la fin d'une séance (tout est facultatif).

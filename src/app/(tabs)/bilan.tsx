@@ -232,7 +232,8 @@ function BilanMuscu() {
         <>
           <SousTitre>Meilleures progressions</SousTitre>
           {records.map((p) => (
-            <Card key={p.nom} style={styles.record}>
+            <Pressable key={p.nom} onPress={() => router.push({ pathname: '/exercice/[nom]', params: { nom: p.nom } })}>
+            <Card style={styles.record}>
               <View style={styles.recordIcone}>
                 <Ionicons name="barbell-outline" size={22} color={Themes.muscu.accent} />
               </View>
@@ -244,6 +245,7 @@ function BilanMuscu() {
               </View>
               <Text style={[styles.gain, { color: Themes.muscu.accent }]}>↑ {pct(p.debut, p.fin)} %</Text>
             </Card>
+            </Pressable>
           ))}
         </>
       )}
@@ -485,9 +487,13 @@ function TesRecords({ records }: { records: RecordExercice[] }) {
   return (
     <>
       <SousTitre>Tes records</SousTitre>
+      <Text style={[styles.note, { marginBottom: Spacing.sm }]}>Touche un exercice pour voir sa courbe de progression.</Text>
       <Card style={{ paddingVertical: 4 }}>
         {affiches.map((r, k) => (
-          <View key={r.nom} style={[styles.ligneRecordPerso, k > 0 && styles.separateur]}>
+          <Pressable
+            key={r.nom}
+            onPress={() => router.push({ pathname: '/exercice/[nom]', params: { nom: r.nom } })}
+            style={[styles.ligneRecordPerso, k > 0 && styles.separateur]}>
             <Ionicons name="trophy-outline" size={18} color={Themes.muscu.accent} />
             <View style={{ flex: 1 }}>
               <Text style={styles.ligneNom}>{r.nom}</Text>
@@ -503,7 +509,8 @@ function TesRecords({ records }: { records: RecordExercice[] }) {
               </Text>
               <Text style={styles.note}>{ficheExercice(r.nom)?.poidsDuCorps ? 'de lest' : '1RM estimé'}</Text>
             </View>
-          </View>
+            <Ionicons name="chevron-forward" size={16} color={Colors.textSecondary} />
+          </Pressable>
         ))}
       </Card>
       {records.length > 5 && (

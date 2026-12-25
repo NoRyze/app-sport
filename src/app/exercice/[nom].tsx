@@ -7,11 +7,14 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Courbe } from '@/components/courbe';
 import { Card, Halo, SousTitre, Surtitre, Texte, Titre, useTheme } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { CREDIT_ANIMATIONS, animationExercice } from '@/lib/animations';
 import { conseilsExercice } from '@/lib/conseils';
 import { ficheExercice, imagesExercice } from '@/lib/exercices';
+import { historiqueExercice, type PointExercice } from '@/lib/stats';
+import { useApp } from '@/lib/store';
 
 // Les deux photos alternent toutes les 1,2 s, en fondu : ça donne l'effet du mouvement.
 function Animation({ images, compacte }: { images: string[]; compacte?: boolean }) {
@@ -99,6 +102,66 @@ function Section({
   );
 }
 
+const fr = (n: number) => (Math.round(n * 10) / 10).toLocaleString('fr-FR');
+const dateCourte = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+
+// Courbe de la force estimée séance après séance, et les dernières séances.
+function Progression({ points }: { points: PointExercice[] }) {
+  const t = useTheme();
+  const premier = points[0];
+  const dernier = points[points.length - 1];
+  const gain = dernier.unRM - premier.unRM;
+  const record = points.reduce((m, p) => (p.charge > m.charge || (p.charge === m.charge && p.reps > m.reps) ? p : m), premier);
+  return (
+    <Card>
+      <View style={styles.sectionTitre}>
+        <Ionicons name="trending-up-outline" size={18} color={t.accent} />
+        <SousTitre>Ta progression</SousTitre>
+      </View>
+      <View style={styles.chiffres}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.chiffre}>{fr(dernier.unRM)} kg</Text>
+          <Text style={styles.chiffreLabel}>Force estimée (1RM)</Text>
+        </View>
+        {points.length > 1 && (
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.chiffre, { color: gain >= 0 ? t.accent : Colors.textSecondary }]}>
+              {gain >= 0 ? '+' : ''}
+              {fr(gain)} kg
+            </Text>
+            <Text style={styles.chiffreLabel}>Depuis le début</Text>
+          </View>
+        )}
+        <View style={{ flex: 1 }}>
+          <Text style={styles.chiffre}>
+            {fr(record.charge)} × {record.reps}
+          </Text>
+          <Text style={styles.chiffreLabel}>Record</Text>
+        </View>
+      </View>
+      {points.length > 1 ? (
+        <Courbe points={points.map((p) => ({ label: dateCourte(p.date), valeur: p.unRM, attenue: p.decharge }))} format={(v) => `${fr(v)} kg`} />
+      ) : (
+        <Texte secondaire>La courbe apparaîtra dès ta 2e séance avec cet exercice.</Texte>
+      )}
+      {points.some((p) => p.decharge) && <Text style={styles.credit}>Point vide = semaine de décharge (plus léger, c'est normal).</Text>}
+      <Text style={[styles.sousLabel, { marginTop: Spacing.md }]}>DERNIÈRES SÉANCES</Text>
+      {[...points].reverse().slice(0, 5).map((p) => (
+        <View key={`${p.semaine}-${p.jour}`} style={styles.ligneHisto}>
+          <Text style={[styles.histoTexte, { flex: 1 }]}>
+            {dateCourte(p.date)} · S{p.semaine}
+          </Text>
+          <Text style={styles.histoTexte}>
+            {fr(p.charge)} kg × {p.reps}
+          </Text>
+          <Text style={[styles.histoTexte, { width: 72, textAlign: 'right', color: Colors.textSecondary }]}>1RM {fr(p.unRM)}</Text>
+        </View>
+      ))}
+      <Text style={styles.credit}>Le 1RM estimé combine charge et répétitions : il monte si tu soulèves plus lourd ou plus de fois.</Text>
+    </Card>
+  );
+}
+
 export default function ExerciceScreen() {
   const t = useTheme();
   const { nom } = useLocalSearchParams<{ nom: string }>();
@@ -106,6 +169,8 @@ export default function ExerciceScreen() {
   const images = fiche ? imagesExercice(fiche) : [];
   const animation = animationExercice(nom);
   const conseils = fiche ? conseilsExercice(nom, fiche) : null;
+  const { programme, logs } = useApp();
+  const historique = programme ? historiqueExercice(programme, logs, nom) : [];
   const muscles = fiche ? fiche.muscles.split(',').map((m) => m.trim()).filter(Boolean).map((m) => m[0].toUpperCase() + m.slice(1)) : [];
 
   return (
@@ -140,6 +205,8 @@ export default function ExerciceScreen() {
       ) : (
         images.length > 0 && <Animation images={images} />
       )}
+
+      {historique.length > 0 && <Progression points={historique} />}
 
       {fiche && conseils ? (
         <>
@@ -188,6 +255,11 @@ export default function ExerciceScreen() {
 }
 
 const styles = StyleSheet.create({
+  chiffres: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.sm },
+  chiffre: { color: Colors.text, fontSize: 17, fontWeight: '700' },
+  chiffreLabel: { color: Colors.textSecondary, fontSize: 11, marginTop: 2 },
+  ligneHisto: { flexDirection: 'row', gap: Spacing.sm, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.08)' },
+  histoTexte: { color: Colors.text, fontSize: 13 },
   page: { padding: Spacing.md + 4, paddingBottom: Spacing.xl },
   animation: {
     width: '100%',

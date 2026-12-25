@@ -40,6 +40,7 @@ type AppState = {
   // Remplace un exercice d'une séance ; partout = aussi dans la même séance des semaines suivantes
   remplacerExercice: (semaine: number, jour: number, index: number, nouveauNom: string, partout: boolean) => Promise<void>;
   deplacerExercice: (semaine: number, jour: number, index: number, sens: -1 | 1) => Promise<void>;
+  lierExercice: (semaine: number, jour: number, index: number, lie: boolean) => Promise<void>;
   ajouterMesure: (mesure: Mesure) => Promise<void>;
   supprimerMesure: (id: string) => Promise<void>;
   // CrossFit
@@ -220,6 +221,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
           const exercices = [...s.exercices];
           [exercices[i], exercices[j]] = [exercices[j], exercices[i]];
+          // Un exercice déplacé sort de son superset (sinon il serait lié à un autre exercice).
+          for (const k of [Math.min(i, j) - 1, i, j]) if (exercices[k]?.superset) exercices[k] = { ...exercices[k], superset: undefined };
           if (log) {
             const series = { ...log.series };
             const si = series[i];
@@ -236,6 +239,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setProgramme(nouveau);
     setLogs(logsMaj);
     await Promise.all([saveProgram(nouveau), saveLogs(programme.id, logsMaj)]);
+  }
+
+  // Superset : enchaîne un exercice avec le suivant (ici et dans les mêmes séances des semaines suivantes).
+  async function lierExercice(semaine: number, jour: number, index: number, lie: boolean) {
+    if (!programme) return;
+    const actuelle = programme.semaines.find((s) => s.numero === semaine)?.sessions.find((s) => s.jour === jour);
+    const a = actuelle?.exercices[index];
+    const b = actuelle?.exercices[index + 1];
+    if (!a || !b) return;
+    const semaines = programme.semaines.map((w) => {
+      if (w.numero < semaine) return w;
+      return {
+        ...w,
+        sessions: w.sessions.map((s) => {
+          if (s.jour !== jour) return s;
+          if (w.numero !== semaine && logsRef.current[cleSeance(w.numero, s.jour)]?.terminee) return s;
+          const i = w.numero === semaine ? index : s.exercices.findIndex((e) => e.nom === a.nom);
+          if (i < 0 || s.exercices[i + 1]?.nom !== b.nom) return s;
+          return { ...s, exercices: s.exercices.map((e, k) => (k === i ? { ...e, superset: lie || undefined } : e)) };
+        }),
+      };
+    });
+    const nouveau: Program = { ...programme, semaines };
+    setProgramme(nouveau);
+    await saveProgram(nouveau);
   }
 
   async function ajouterMesure(mesure: Mesure) {
@@ -285,6 +313,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         renommerExercice,
         remplacerExercice,
         deplacerExercice,
+        lierExercice,
         ajouterMesure,
         supprimerMesure,
         programmeCF,
