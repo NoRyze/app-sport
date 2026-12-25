@@ -64,6 +64,10 @@ if (!html.includes('manifest.webmanifest')) {
         '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
         `<meta name="apple-mobile-web-app-title" content="${appJson.name}" />`,
         '<style>html,body{background:#0B0B0C}</style>',
+        // iPhone, app installée (barre d'état transparente) : la page est calculée sans la
+        // hauteur de la barre d'état, ce qui laisse une bande vide en bas de l'écran.
+        // On lui donne toute la hauteur de l'écran.
+        "<script>if(navigator.standalone){var pleinEcran=function(){var portrait=matchMedia('(orientation: portrait)').matches;var h=Math.max(innerHeight,portrait?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width));document.documentElement.style.height=h+'px';if(document.body)document.body.style.height=h+'px'};pleinEcran();addEventListener('DOMContentLoaded',pleinEcran);addEventListener('resize',pleinEcran)}</script>",
         '</head>',
       ].join('\n    '),
     )
