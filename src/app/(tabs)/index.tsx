@@ -1,4 +1,5 @@
 // Écran Programme : le programme en cours, semaine par semaine.
+import { RappelSauvegarde } from '@/components/rappel-sauvegarde';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -65,6 +66,7 @@ export default function ProgrammeScreen() {
       <Titre>{programme.titre}</Titre>
       <Texte secondaire>{programme.description}</Texte>
       {erreurIa && <Text style={styles.erreur}>{erreurIa}</Text>}
+      <RappelSauvegarde />
 
       {prochaine ? (
         <Card style={{ marginTop: Spacing.lg }}>

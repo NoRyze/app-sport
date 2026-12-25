@@ -1,4 +1,5 @@
 // Onglet CrossFit : le programme CrossFit semaine par semaine, et les records.
+import { RappelSauvegarde } from '@/components/rappel-sauvegarde';
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -62,6 +63,7 @@ function CrossfitScreenContenu() {
         <Halo />
       <Titre>{programmeCF.titre}</Titre>
       <Texte secondaire>{programmeCF.description}</Texte>
+      <RappelSauvegarde />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.semaines}>
         {programmeCF.semaines.map((s) => {
