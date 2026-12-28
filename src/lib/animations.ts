@@ -194,6 +194,37 @@ const ANIMATIONS: Record<string, string> = {
   'Mountain climber': '0630-RJgzwny', // mountain climber
   'Handstand hold': '3302-XooAdhl', // handstand
   'Pistol squat': '1759-nqs5HGV', // single leg squat (pistol) male
+  // À la maison
+  'Fentes avant': '3470-kMzUs9Y',
+  'Fentes sautées': '3582-PM1PZjg',
+  'Squat révérence': '3769-gUjqdei',
+  'Split squat': '2368-9E25EOx',
+  'Sissy squat': '1489-xdYPUtE',
+  'Pont fessier marché': '3561-GibBPPg',
+  'Pont fessier pieds surélevés': '3523-aWedzZX',
+  'Nordic curl': '0696-E4PwJqI',
+  'Mollets une jambe': '1387-0jp9Rlz',
+  'Skater hops': '3361-zfNHMN9',
+  'Abduction couché sur le côté': '0710-7WaDzyL',
+  'Pompes archer': '3294-A9qxk2F',
+  'Pompes hindoues': '3217-epOSYUZ',
+  'Pompes sur les genoux': '3211-ZOuKWir',
+  'Pompes larges': '1311-JmMVpR3',
+  'Pompes claquées': '1273-wigSg76',
+  'Dips au sol': '0815-7aVz15j',
+  'Extension triceps au sol': '1771-s0HKO2I',
+  'Rowing serviette': '3165-uTv34oq',
+  'Rowing un bras serviette': '1773-bKWbrTA',
+  'Rowing inversé jambes fléchies': '2300-VPPtusI',
+  'Curl sac à dos': '0294-NbVPDMW',
+  'Curl contre la jambe': '1770-sJFIDIp',
+  'Élévations latérales bouteilles': '0334-DsgkuIt',
+  'Bear crawl': '3360-0Yz8WdV',
+  'Planche épaules touchées': '3239-h1ezqSu',
+  'Relevés de jambes au sol': '0865-9IxJdtC',
+  'Flutter kicks': '0459-UVo2Qs2',
+  'Russian twist': '0687-XVDdcoj',
+  'Planche avec rotation': '0464-CosupLu',
 };
 
 // Animation (GIF) et vignette fixe (JPG) d'un exercice, si elle existe.
