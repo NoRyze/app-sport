@@ -10,6 +10,7 @@ import { BandeJours, CarteStat, Jauge } from '@/components/jauge';
 import { Card, Categorie, Halo, SousTitre, Surtitre, Texte, Titre } from '@/components/ui';
 import { Colors, Radius, Spacing, Themes } from '@/constants/theme';
 import { RESSENTI_LABELS, caloriesCF, cleSeanceCF, recordsCF, scoreTexte } from '@/lib/crossfit';
+import { TYPE_HX_LABELS, bilanHx, caloriesHx, cleSeanceHx, formatChrono } from '@/lib/hyrox';
 import {
   calculerBilan,
   debutSemaine,
@@ -36,7 +37,8 @@ function sensPositif(cle: Mensuration, objectif: Objectif): 1 | -1 {
   return 1;
 }
 
-type Vue = 'muscu' | 'crossfit';
+// CrossFit masqué depuis le 29/12/2026 : le Bilan montre Muscu et HYROX.
+type Vue = 'muscu' | 'hyrox';
 
 // Semaine affichée dans le calendrier (0 = cette semaine, -1 = la précédente…) et jour touché.
 function useCalendrier() {
@@ -61,11 +63,11 @@ function useCalendrier() {
 const dateLongue = (d: Date) => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export default function BilanScreen() {
-  const { programme, programmeCF } = useApp();
+  const { programme, programmeHx } = useApp();
   const [choix, setChoix] = useState<Vue>('muscu');
-  const vue: Vue = !programme ? 'crossfit' : !programmeCF ? 'muscu' : choix;
+  const vue: Vue = !programme ? 'hyrox' : !programmeHx ? 'muscu' : choix;
 
-  if (!programme && !programmeCF) {
+  if (!programme && !programmeHx) {
     return (
       <ScrollView contentContainerStyle={styles.page}>
         <Halo />
@@ -80,9 +82,9 @@ export default function BilanScreen() {
       <ScrollView contentContainerStyle={styles.page}>
         <Halo />
         <Titre>Bilan</Titre>
-        {programme && programmeCF && (
+        {programme && programmeHx && (
           <View style={styles.onglets}>
-            {(['muscu', 'crossfit'] as Vue[]).map((v) => {
+            {(['muscu', 'hyrox'] as Vue[]).map((v) => {
               const actif = v === vue;
               const t = Themes[v];
               return (
@@ -96,7 +98,7 @@ export default function BilanScreen() {
             })}
           </View>
         )}
-        {vue === 'muscu' ? <BilanMuscu /> : <BilanCrossfit />}
+        {vue === 'muscu' ? <BilanMuscu /> : <BilanHyrox />}
       </ScrollView>
     </Categorie>
   );
@@ -354,6 +356,114 @@ function BilanMuscu() {
 }
 
 // Bilan de la partie CrossFit : régularité, benchmarks refaits, charges.
+function BilanHyrox() {
+  const { programmeHx, logsHx, profil } = useApp();
+  const cal = useCalendrier();
+  if (!programmeHx) return null;
+  const b = bilanHx(programmeHx, logsHx);
+  const lundi = cal.lundi;
+  const jours = [false, false, false, false, false, false, false];
+  let semaineFaites = 0;
+  const duJour: { semaine: number; jour: number; nom: string; type: string; temps?: number | null; km?: number | null; ressenti?: string }[] = [];
+  for (const semaine of programmeHx.semaines) {
+    for (const s of semaine.seances) {
+      const log = logsHx[cleSeanceHx(semaine.numero, s.jour)];
+      const j = log?.terminee ? jourDansSemaine(log.date, lundi) : null;
+      if (j == null) continue;
+      jours[j] = true;
+      semaineFaites++;
+      if (j === cal.choisi)
+        duJour.push({
+          semaine: semaine.numero,
+          jour: s.jour,
+          nom: s.nom,
+          type: TYPE_HX_LABELS[s.type],
+          temps: log!.temps,
+          km: log!.km,
+          ressenti: log!.ressenti ? RESSENTI_LABELS[log!.ressenti] : undefined,
+        });
+    }
+  }
+  const assiduite = b.seancesPrevues ? Math.round((b.seancesFaites / b.seancesPrevues) * 100) : 0;
+  const premier = b.tests[0];
+  const dernier = b.tests[b.tests.length - 1];
+  const gain = b.tests.length >= 2 ? premier.temps - dernier.temps : null;
+
+  return (
+    <>
+      <BandeJours lundi={lundi} actifs={jours} choisi={cal.choisi} onChoisir={cal.choisir} onSemaine={cal.changerSemaine} />
+      {cal.jourChoisi ? (
+        <Card>
+          <Text style={styles.jourTitre}>{dateLongue(cal.jourChoisi)}</Text>
+          {duJour.length === 0 && <Texte secondaire>Pas de séance HYROX ce jour-là.</Texte>}
+          {duJour.map((d) => (
+            <View key={`${d.semaine}-${d.jour}`} style={styles.jourBloc}>
+              <Text style={styles.ligneNom}>
+                {d.nom} · S{d.semaine} séance {d.jour}
+              </Text>
+              <Text style={styles.note}>
+                {d.type}
+                {d.temps ? ` · ${formatChrono(d.temps)}` : ''}
+                {d.km ? ` · ${fmt(d.km)} km` : ''}
+              </Text>
+              {d.ressenti && <Text style={styles.note}>Ressenti : {d.ressenti}</Text>}
+              <Pressable onPress={() => router.push(`/hyrox/${d.semaine}/${d.jour}`)} style={styles.jourLien} hitSlop={6}>
+                <Text style={[styles.jourLienTexte, { color: Themes.hyrox.accent }]}>Voir la séance ›</Text>
+              </Pressable>
+            </View>
+          ))}
+        </Card>
+      ) : (
+        <Text style={[styles.note, { textAlign: 'center', marginBottom: Spacing.sm }]}>Touche un jour pour voir le détail.</Text>
+      )}
+      <View style={styles.jaugeLigne}>
+        <Cote valeur={`${b.seancesFaites}/${b.seancesPrevues}`} label="Séances faites" />
+        <Jauge valeur={semaineFaites / Math.max(1, Math.min(5, profil.joursParSemaine))}>
+          <Ionicons name="stopwatch-outline" size={20} color={Themes.hyrox.accent} />
+          <Text style={styles.jaugeValeur}>
+            {semaineFaites}/{Math.min(5, Math.max(2, profil.joursParSemaine))}
+          </Text>
+          <Text style={styles.jaugeLabel}>{cal.courante ? 'Séances cette semaine' : 'Séances de la semaine'}</Text>
+        </Jauge>
+        <Cote valeur={`${fmt(b.km)} km`} label="Courus" droite />
+      </View>
+      <View style={styles.cartes}>
+        <CarteStat icone="calendar-outline" titre="Assiduité" valeur={`${assiduite} %`} progression={assiduite / 100} />
+        <CarteStat icone="time-outline" titre="Temps" valeur={formatDuree(b.minutes)} progression={assiduite / 100} />
+        <CarteStat
+          icone="flame-outline"
+          titre="Calories"
+          valeur={`${caloriesHx(b.minutes, profil.poids).toLocaleString('fr-FR')} kcal`}
+          progression={assiduite / 100}
+        />
+      </View>
+      <Surtitre>HYROX</Surtitre>
+      <SousTitre>{programmeHx.titre}</SousTitre>
+      <Card>
+        <SousTitre>Test demi-HYROX</SousTitre>
+        {b.tests.length === 0 ? (
+          <Texte secondaire>Ton test de départ est la dernière séance de la semaine 1. Tu le refais à la fin pour comparer.</Texte>
+        ) : (
+          <>
+            {b.tests.map((t) => (
+              <View key={`${t.semaine}-${t.jour}`} style={styles.ligne}>
+                <Text style={[styles.ligneNom, { flex: 1 }]}>Semaine {t.semaine}</Text>
+                <Text style={styles.note}>{formatChrono(t.temps)}</Text>
+              </View>
+            ))}
+            {gain != null && (
+              <Text style={[styles.gain, { color: gain > 0 ? Colors.success : Colors.textSecondary, marginTop: Spacing.sm }]}>
+                {gain > 0 ? `${formatChrono(gain)} plus rapide` : gain < 0 ? `${formatChrono(-gain)} plus lent` : 'Même temps'}
+              </Text>
+            )}
+          </>
+        )}
+      </Card>
+    </>
+  );
+}
+
+// Gardé pour plus tard : le CrossFit est masqué de l'app depuis le 29/12/2026.
 function BilanCrossfit() {
   const { programmeCF, logsCF, profil } = useApp();
   const cal = useCalendrier();

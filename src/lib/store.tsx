@@ -5,19 +5,24 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 
 import { genererProgramme } from './ai';
 import { genererProgrammeCF, type ProgrammeCF, type SeanceCFLog } from './crossfit';
+import { genererProgrammeHx, type ProgrammeHx, type SeanceHxLog } from './hyrox';
 import {
   loadLogs,
   loadLogsCF,
+  loadLogsHx,
   loadMesures,
   loadProfile,
   loadProgram,
   loadProgrammeCF,
+  loadProgrammeHx,
   saveLogs,
   saveLogsCF,
+  saveLogsHx,
   saveMesures,
   saveProfile,
   saveProgram,
   saveProgrammeCF,
+  saveProgrammeHx,
 } from './storage';
 import { DEFAULT_PROFILE, cleSeance, type Mesure, type Profile, type Program, type SeanceLog } from './types';
 
@@ -48,6 +53,11 @@ type AppState = {
   logsCF: Record<string, SeanceCFLog>;
   genererCF: () => Promise<void>;
   majLogCF: (cle: string, modif: (log: SeanceCFLog) => SeanceCFLog) => Promise<void>;
+  // HYROX
+  programmeHx: ProgrammeHx | null;
+  logsHx: Record<string, SeanceHxLog>;
+  genererHx: () => Promise<void>;
+  majLogHx: (cle: string, modif: (log: SeanceHxLog) => SeanceHxLog) => Promise<void>;
   recharger: () => Promise<void>;
 };
 
@@ -74,17 +84,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logsCFRef.current = l;
     setLogsCFState(l);
   };
+  const [programmeHx, setProgrammeHx] = useState<ProgrammeHx | null>(null);
+  const [logsHx, setLogsHxState] = useState<Record<string, SeanceHxLog>>({});
+  const logsHxRef = useRef(logsHx);
+  const setLogsHx = (l: Record<string, SeanceHxLog>) => {
+    logsHxRef.current = l;
+    setLogsHxState(l);
+  };
   const [erreurIa, setErreurIa] = useState<string>();
 
   // Recharge ce qui est sauvegardé sur le téléphone (au démarrage et après une restauration).
   async function recharger() {
-    const [p, prog, m, cf] = await Promise.all([loadProfile(), loadProgram(), loadMesures(), loadProgrammeCF()]);
+    const [p, prog, m, cf, hx] = await Promise.all([loadProfile(), loadProgram(), loadMesures(), loadProgrammeCF(), loadProgrammeHx()]);
     setProfil(p);
     setProgramme(prog);
     setMesures(m);
     setProgrammeCF(cf);
     setLogs(prog ? await loadLogs(prog.id) : {});
     setLogsCF(cf ? await loadLogsCF(cf.id) : {});
+    setProgrammeHx(hx);
+    setLogsHx(hx ? await loadLogsHx(hx.id) : {});
     setErreurIa(undefined);
     setPret(true);
   }
@@ -295,6 +314,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await saveLogsCF(programmeCF.id, nouveaux);
   }
 
+  async function genererHx() {
+    const nouveau = genererProgrammeHx(profil);
+    setProgrammeHx(nouveau);
+    setLogsHx({});
+    await saveProgrammeHx(nouveau);
+  }
+
+  async function majLogHx(cle: string, modif: (log: SeanceHxLog) => SeanceHxLog) {
+    if (!programmeHx) return;
+    const actuels = logsHxRef.current;
+    const nouveaux = { ...actuels, [cle]: modif(actuels[cle] ?? { terminee: false, faits: [] }) };
+    setLogsHx(nouveaux);
+    await saveLogsHx(programmeHx.id, nouveaux);
+  }
+
   return (
     <AppContext.Provider
       value={{
@@ -320,6 +354,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         logsCF,
         genererCF,
         majLogCF,
+        programmeHx,
+        logsHx,
+        genererHx,
+        majLogHx,
         recharger,
       }}>
       {children}

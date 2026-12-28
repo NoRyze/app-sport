@@ -22,6 +22,7 @@ export type Resume = {
   prenom: string;
   seances: number; // séances de muscu terminées (tous programmes)
   seancesCF: number; // séances CrossFit terminées
+  seancesHx?: number; // séances HYROX terminées (ajouté le 29/12/2026)
   mesures: number;
   programme?: string; // titre du programme de muscu en cours
 };
@@ -49,27 +50,31 @@ const termineesDans = (texte: string) =>
 export function resumer(donnees: Record<string, string>): Resume {
   let seances = 0;
   let seancesCF = 0;
+  let seancesHx = 0;
   for (const [cle, valeur] of Object.entries(donnees)) {
     if (cle.startsWith('logs:')) seances += termineesDans(valeur);
     if (cle.startsWith('cf-logs:')) seancesCF += termineesDans(valeur);
+    if (cle.startsWith('hx-logs:')) seancesHx += termineesDans(valeur);
   }
   return {
     prenom: json<{ prenom?: string }>(donnees.profile)?.prenom?.trim() ?? '',
     seances,
     seancesCF,
+    seancesHx,
     mesures: json<unknown[]>(donnees.mesures)?.length ?? 0,
     programme: json<{ titre?: string }>(donnees.program)?.titre,
   };
 }
 
-export const estVide = (r: Resume) => !r.programme && r.seances === 0 && r.seancesCF === 0 && r.mesures === 0;
+export const estVide = (r: Resume) => !r.programme && r.seances === 0 && r.seancesCF === 0 && !r.seancesHx && r.mesures === 0;
 
 export function decrire(r: Resume) {
   const lignes = [
     r.prenom ? `Profil : ${r.prenom}` : 'Profil sans prénom',
     r.programme ? `Programme : ${r.programme}` : 'Aucun programme de muscu',
     `${r.seances} séance${r.seances > 1 ? 's' : ''} de muscu terminée${r.seances > 1 ? 's' : ''}`,
-    `${r.seancesCF} séance${r.seancesCF > 1 ? 's' : ''} CrossFit`,
+    `${r.seancesHx ?? 0} séance${(r.seancesHx ?? 0) > 1 ? 's' : ''} HYROX`,
+    ...(r.seancesCF ? [`${r.seancesCF} séance${r.seancesCF > 1 ? 's' : ''} CrossFit`] : []),
     `${r.mesures} mesure${r.mesures > 1 ? 's' : ''} du corps`,
   ];
   return lignes.join('\n');

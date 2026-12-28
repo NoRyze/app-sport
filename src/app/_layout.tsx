@@ -22,6 +22,7 @@ export default function RootLayout() {
           <Stack.Screen name="programme/editer" options={{ title: 'Programme', headerBackTitle: 'Retour' }} />
           <Stack.Screen name="exercice/[nom]" options={{ title: 'Fiche exercice', headerBackTitle: 'Séance' }} />
           <Stack.Screen name="crossfit/[semaine]/[jour]" options={{ title: 'WOD', headerBackTitle: 'CrossFit' }} />
+          <Stack.Screen name="hyrox/[semaine]/[jour]" options={{ title: 'HYROX', headerBackTitle: 'HYROX' }} />
           <Stack.Screen name="crossfit/chrono" options={{ title: 'Chrono WOD', headerBackTitle: 'Retour' }} />
         </Stack>
       </ThemeProvider>

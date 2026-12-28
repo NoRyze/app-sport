@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { ProgrammeCF, SeanceCFLog } from './crossfit';
+import type { ProgrammeHx, SeanceHxLog } from './hyrox';
 import { DEFAULT_PROFILE, type Mesure, type Profile, type Program, type SeanceLog } from './types';
 
 const PROFILE_KEY = 'profile';
@@ -55,3 +56,17 @@ export async function loadLogsCF(programId: string): Promise<Record<string, Sean
 }
 
 export const saveLogsCF = (programId: string, logs: Record<string, SeanceCFLog>) => write(logsCFKey(programId), logs);
+
+// HYROX : un programme et un suivi à part (ajouté le 29/12/2026).
+const PROGRAMME_HX_KEY = 'program-hyrox';
+const logsHxKey = (programId: string) => `hx-logs:${programId}`;
+
+export const loadProgrammeHx = () => read<ProgrammeHx>(PROGRAMME_HX_KEY);
+
+export const saveProgrammeHx = (programme: ProgrammeHx) => write(PROGRAMME_HX_KEY, programme);
+
+export async function loadLogsHx(programId: string): Promise<Record<string, SeanceHxLog>> {
+  return (await read<Record<string, SeanceHxLog>>(logsHxKey(programId))) ?? {};
+}
+
+export const saveLogsHx = (programId: string, logs: Record<string, SeanceHxLog>) => write(logsHxKey(programId), logs);

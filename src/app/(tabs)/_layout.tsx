@@ -30,8 +30,18 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="hyrox"
+        options={{
+          title: 'HYROX',
+          tabBarActiveTintColor: Themes.hyrox.accent,
+          tabBarIcon: ({ color, size }) => <Ionicons name="stopwatch-outline" color={color} size={size} />,
+        }}
+      />
+      {/* CrossFit masqué (29/12/2026) : le code et les données sont gardés. */}
+      <Tabs.Screen
         name="crossfit"
         options={{
+          href: null,
           title: 'CrossFit',
           tabBarActiveTintColor: Themes.crossfit.accent,
           tabBarIcon: ({ color, size }) => <Ionicons name="flash-outline" color={color} size={size} />,
