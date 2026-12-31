@@ -25,7 +25,6 @@ const ANIMATIONS: Record<string, string> = {
   'Fentes marchées': '1460-IZVHb27', // walking lunge
   'Fentes bulgares haltères': '0410-qx4fgX7', // dumbbell single leg split squat
   'Fentes arrière haltères': '0381-SSsBDwB', // dumbbell rear lunge
-  'Step-up sur banc': '0431-aXtJhlg', // dumbbell step-up
   'Mollets debout machine': '0605-ykUOVze', // lever standing calf raise
   'Mollets à la presse': '1391-ykHcWme', // sled calf press on leg press
   'Mollets debout haltères': '0417-dPmaUaU', // dumbbell standing calf raise
@@ -37,7 +36,6 @@ const ANIMATIONS: Record<string, string> = {
   'Développé militaire': '1456-wdRZISl', // barbell standing close grip military press
   'Développé épaules haltères': '0405-znQUdHY', // dumbbell seated shoulder press
   'Arnold press': '2137-Xy4jlWA', // dumbbell arnold press
-  'Pompes piquées': '3662-XPUDTt7', // pike-to-cobra push-up
   'Élévations latérales': '0334-DsgkuIt', // dumbbell lateral raise
   'Élévations latérales haltères': '0334-DsgkuIt', // dumbbell lateral raise
   'Face pull poulie': '0203-wqNPGCg', // cable rear delt row (with rope)
@@ -194,9 +192,10 @@ const ANIMATIONS: Record<string, string> = {
   'Mountain climber': '0630-RJgzwny', // mountain climber
   'Handstand hold': '3302-XooAdhl', // handstand
   'Pistol squat': '1759-nqs5HGV', // single leg squat (pistol) male
+  'Pompes': '0662-I4hDWkc',
+  'Tractions': '0652-lBDjFxJ',
   // À la maison
   'Fentes avant': '3470-kMzUs9Y',
-  'Fentes sautées': '3582-PM1PZjg',
   'Squat révérence': '3769-gUjqdei',
   'Split squat': '2368-9E25EOx',
   'Sissy squat': '1489-xdYPUtE',
@@ -216,13 +215,9 @@ const ANIMATIONS: Record<string, string> = {
   'Rowing serviette': '3165-uTv34oq',
   'Rowing un bras serviette': '1773-bKWbrTA',
   'Rowing inversé jambes fléchies': '2300-VPPtusI',
-  'Curl sac à dos': '0294-NbVPDMW',
   'Curl contre la jambe': '1770-sJFIDIp',
-  'Élévations latérales bouteilles': '0334-DsgkuIt',
   'Bear crawl': '3360-0Yz8WdV',
   'Planche épaules touchées': '3239-h1ezqSu',
-  'Relevés de jambes au sol': '0865-9IxJdtC',
-  'Flutter kicks': '0459-UVo2Qs2',
   'Russian twist': '0687-XVDdcoj',
   'Planche avec rotation': '0464-CosupLu',
 };

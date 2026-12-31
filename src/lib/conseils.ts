@@ -5,6 +5,7 @@
 // qui correspond à son nom, sinon ceux de son groupe musculaire.
 import type { FicheExercice, Groupe } from './exercices';
 import { typeExercice } from './exercices';
+import { CONSEILS_MAISON } from './conseils-maison';
 
 export type Conseils = {
   engager: string[]; // ce qu'il faut contracter ou activer
@@ -281,7 +282,7 @@ const PAR_GROUPE: Record<Groupe, Conseils> = {
 };
 
 export function conseilsExercice(nom: string, fiche: FicheExercice): Conseils {
-  const base = FAMILLES.find((f) => f.motif.test(nom))?.conseils ?? PAR_GROUPE[fiche.groupe];
+  const base = CONSEILS_MAISON[nom] ?? FAMILLES.find((f) => f.motif.test(nom))?.conseils ?? PAR_GROUPE[fiche.groupe];
   if (typeExercice(fiche) !== 'machine') return base;
   // Sur machine : le réglage compte autant que la technique.
   return {

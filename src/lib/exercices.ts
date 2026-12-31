@@ -207,7 +207,6 @@ export const FICHES: Record<string, FicheExercice> = {
   },
   'Good morning poids du corps': {
     groupe: 'Jambes',
-    image: 'Good_Morning',
     materiel: 'Aucun (mains derrière la tête)',
     muscles: 'Ischio-jambiers, lombaires',
     poidsDuCorps: 0.4,
@@ -282,7 +281,6 @@ export const FICHES: Record<string, FicheExercice> = {
   },
   'Step-up sur banc': {
     groupe: 'Jambes',
-    image: 'Dumbbell_Step_Ups',
     materiel: 'Un banc ou une marche solide',
     muscles: 'Quadriceps, fessiers',
     poidsDuCorps: 0.7,
@@ -331,7 +329,6 @@ export const FICHES: Record<string, FicheExercice> = {
   },
   'Mollets sur une marche': {
     groupe: 'Jambes',
-    image: 'Standing_Calf_Raises',
     materiel: 'Une marche',
     muscles: 'Mollets',
     poidsDuCorps: 1,
@@ -460,7 +457,6 @@ export const FICHES: Record<string, FicheExercice> = {
   },
   'Pompes piquées': {
     groupe: 'Pectoraux, épaules, triceps',
-    image: 'Handstand_Push-Ups',
     materiel: 'Aucun',
     muscles: 'Épaules, triceps',
     poidsDuCorps: 0.7,
@@ -473,7 +469,6 @@ export const FICHES: Record<string, FicheExercice> = {
   },
   'Pompes pike surélevées': {
     groupe: 'Pectoraux, épaules, triceps',
-    image: 'Handstand_Push-Ups',
     materiel: 'Un banc',
     muscles: 'Épaules, triceps',
     poidsDuCorps: 0.8,
@@ -911,7 +906,6 @@ export const FICHES: Record<string, FicheExercice> = {
   },
   'Pompes scapulaires': {
     groupe: 'Abdos, gainage',
-    image: 'Pushups',
     materiel: 'Aucun',
     muscles: 'Dentelés, stabilité des épaules',
     position: [
@@ -2265,7 +2259,6 @@ export const FICHES: Record<string, FicheExercice> = {
   },
   'Crunch vélo': {
     groupe: 'Abdos, gainage',
-    image: 'Bicycling',
     materiel: 'Aucun (un tapis)',
     muscles: 'Abdominaux, obliques',
     aussi: ['Bicycle crunch'],
@@ -2317,6 +2310,7 @@ export const FICHES: Record<string, FicheExercice> = {
     ],
   },
   'Fentes sautées': {
+    image: 'Split_Jump',
     groupe: 'Jambes',
     materiel: 'Aucun',
     muscles: 'Quadriceps, fessiers, explosivité, cardio',
@@ -2677,10 +2671,10 @@ export const FICHES: Record<string, FicheExercice> = {
     muscles: 'Obliques, gainage',
     aussi: ['Plank twist'],
     position: [
-      'En planche sur les avant-bras, corps droit.',
-      'Fais tourner les hanches pour approcher une hanche du sol.',
-      'Reviens au centre puis tourne de l’autre côté.',
-      'Garde les épaules au-dessus des coudes.',
+      'Départ en planche sur les avant-bras, corps droit.',
+      'Tourne tout le corps sur le côté et tends un bras vers le plafond (planche latérale).',
+      'Reviens en planche, puis tourne de l’autre côté.',
+      'Hanches hautes pendant la rotation, épaule au-dessus du coude.',
     ],
   },
 
